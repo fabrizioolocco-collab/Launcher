@@ -64,6 +64,10 @@ object RecorderStore {
     fun geminiKey(ctx: Context): String = keys(ctx).getString("gemini", "").orEmpty()
     fun setGeminiKey(ctx: Context, key: String) = keys(ctx).edit { putString("gemini", key.trim()) }
 
+    /** The Claude API key (console.anthropic.com), for "Claude" in the menu of a selected text. */
+    fun claudeKey(ctx: Context): String = keys(ctx).getString("claude", "").orEmpty()
+    fun setClaudeKey(ctx: Context, key: String) = keys(ctx).edit { putString("claude", key.trim()) }
+
     /** The Gemini model chosen, "" for the best one there is now. */
     fun geminiModel(ctx: Context): String = prefs(ctx).getString("gemini_model", "").orEmpty()
     fun setGeminiModel(ctx: Context, model: String) = prefs(ctx).edit { putString("gemini_model", model) }

@@ -106,6 +106,15 @@ object RecorderSettings {
             }
         }
         entries += MenuEntry(activity.getString(R.string.ml_rec_key_get)) { open(activity, "https://console.groq.com/keys") }
+        val claudeKey = RecorderStore.claudeKey(activity)
+        entries += MenuEntry(activity.getString(R.string.ml_pt_key), value = keyValue(activity, claudeKey)) {
+            activity.showTextInputDialog(activity.getString(R.string.ml_pt_key), claudeKey, "sk-ant-…", activity.getString(R.string.ml_save), allowBlank = true,
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) {
+                RecorderStore.setClaudeKey(activity, it)
+                onChanged()
+            }
+        }
+        entries += MenuEntry(activity.getString(R.string.ml_pt_key_get)) { open(activity, "https://console.anthropic.com/settings/keys") }
         // Files and phone
         if (onPickRoot != null) entries += MenuEntry(activity.getString(R.string.ml_rec_root), section = activity.getString(R.string.ml_rec_section_files),
             value = RecorderStore.root(activity).name) { onPickRoot() }

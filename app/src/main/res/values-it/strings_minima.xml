@@ -1330,4 +1330,32 @@
     <string name="ml_essential_back">Indietro</string>
     <string name="ml_essential_notified">Con notifiche</string>
     <string name="ml_search_hint_short">Cerca</string>
+    <!-- "Claude" nel menu di un testo selezionato (ProcessTextActivity) -->
+    <string name="ml_pt_label">Claude</string>
+    <string name="ml_pt_section">Testo selezionato</string>
+    <string name="ml_pt_fix">Correggi</string>
+    <string name="ml_pt_fix_prompt">Correggi ortografia, grammatica e punteggiatura. Non cambiare nient\'altro.</string>
+    <string name="ml_pt_rephrase">Riformula</string>
+    <string name="ml_pt_rephrase_prompt">Riformulalo perché si legga meglio e sia più chiaro, mantenendo significato e tono.</string>
+    <string name="ml_pt_formal">Più formale</string>
+    <string name="ml_pt_formal_prompt">Riscrivilo con un tono più formale e professionale.</string>
+    <string name="ml_pt_friendly">Più amichevole</string>
+    <string name="ml_pt_friendly_prompt">Riscrivilo con un tono più caldo, amichevole e informale.</string>
+    <string name="ml_pt_shorter">Più breve</string>
+    <string name="ml_pt_shorter_prompt">Rendilo più breve e diretto, mantenendo tutto ciò che conta.</string>
+    <string name="ml_pt_english">Traduci in inglese</string>
+    <string name="ml_pt_english_prompt">Traducilo in inglese.</string>
+    <string name="ml_pt_italian">Traduci in italiano</string>
+    <string name="ml_pt_italian_prompt">Traducilo in italiano.</string>
+    <string name="ml_pt_custom">Istruzione libera…</string>
+    <string name="ml_pt_custom_hint">es. fanne una risposta cortese</string>
+    <string name="ml_pt_go">Vai</string>
+    <string name="ml_pt_key">Chiave API Claude</string>
+    <string name="ml_pt_key_get">Ottieni la chiave (console.anthropic.com)</string>
+    <string name="ml_pt_working">Sto scrivendo…</string>
+    <string name="ml_pt_waiting">Occupato: riprovo tra %1$d s</string>
+    <string name="ml_pt_other">Altro</string>
+    <string name="ml_pt_replace">Sostituisci</string>
+    <string name="ml_pt_copied">Copiato</string>
+    <string name="ml_pt_system">Il messaggio dell\'utente è un testo selezionato sul suo telefono. %1$s Salvo che ti si chieda di tradurlo, mantieni la lingua del testo. Rispondi solo con il testo risultante: niente introduzioni, virgolette, commenti o Markdown.</string>
 </resources>
