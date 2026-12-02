@@ -1330,8 +1330,8 @@
     <string name="ml_essential_back">Indietro</string>
     <string name="ml_essential_notified">Con notifiche</string>
     <string name="ml_search_hint_short">Cerca</string>
-    <!-- "Claude" nel menu di un testo selezionato (ProcessTextActivity) -->
-    <string name="ml_pt_label">Claude</string>
+    <!-- "Riscrivi" nel menu di un testo selezionato (ProcessTextActivity) -->
+    <string name="ml_pt_label">Riscrivi</string>
     <string name="ml_pt_section">Testo selezionato</string>
     <string name="ml_pt_fix">Correggi</string>
     <string name="ml_pt_fix_prompt">Correggi ortografia, grammatica e punteggiatura. Non cambiare nient\'altro.</string>
@@ -1357,5 +1357,5 @@
     <string name="ml_pt_other">Altro</string>
     <string name="ml_pt_replace">Sostituisci</string>
     <string name="ml_pt_copied">Copiato</string>
-    <string name="ml_pt_system">Il messaggio dell\'utente è un testo selezionato sul suo telefono. %1$s Salvo che ti si chieda di tradurlo, mantieni la lingua del testo. Rispondi solo con il testo risultante: niente introduzioni, virgolette, commenti o Markdown.</string>
+    <string name="ml_pt_system">Il messaggio dell\'utente è un testo selezionato sul suo telefono. %1$s Salvo che ti si chieda di tradurlo, mantieni la lingua del testo. Rispondi solo con una sola versione del testo risultante, mai alternative o varianti: niente introduzioni, virgolette, commenti o Markdown.</string>
 </resources>

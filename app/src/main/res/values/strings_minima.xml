@@ -1333,8 +1333,8 @@
     <string name="ml_essential_back">Back</string>
     <string name="ml_essential_notified">With notifications</string>
     <string name="ml_search_hint_short">Search</string>
-    <!-- "Claude" in the menu of a selected text (ProcessTextActivity) -->
-    <string name="ml_pt_label">Claude</string>
+    <!-- "Rewrite" in the menu of a selected text (ProcessTextActivity) -->
+    <string name="ml_pt_label">Rewrite</string>
     <string name="ml_pt_section">Selected text</string>
     <string name="ml_pt_fix">Fix</string>
     <string name="ml_pt_fix_prompt">Fix spelling, grammar and punctuation. Change nothing else.</string>
@@ -1360,5 +1360,5 @@
     <string name="ml_pt_other">Other</string>
     <string name="ml_pt_replace">Replace</string>
     <string name="ml_pt_copied">Copied</string>
-    <string name="ml_pt_system">The user\'s message is a text selected on their phone. %1$s Unless asked to translate, keep the language of the text. Answer with the resulting text only: no introduction, no quotes, no comments, no Markdown.</string>
+    <string name="ml_pt_system">The user\'s message is a text selected on their phone. %1$s Unless asked to translate, keep the language of the text. Answer with one single version of the resulting text only, never alternatives or variants: no introduction, no quotes, no comments, no Markdown.</string>
 </resources>

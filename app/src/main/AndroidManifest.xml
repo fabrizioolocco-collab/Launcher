@@ -493,7 +493,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="app.minimalauncher.todoalarm" />
         <!-- Share > Bookmarks from a browser: add the page to the launcher's bookmarks -->
-        <!-- "Claude" in the menu over a selected text: corrects, rewrites or translates it -->
+        <!-- "Rewrite" in the menu over a selected text: corrects, rewrites or translates it -->
         <activity
             android:name=".ui.ProcessTextActivity"
             android:excludeFromRecents="true"

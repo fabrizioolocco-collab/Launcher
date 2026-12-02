@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * "Claude" in the menu that Android shows over a selected text (Copy, Paste, …): the text is
+ * "Rewrite" in the menu that Android shows over a selected text (Copy, Paste, …): the text is
  * corrected, rewritten or translated and, in a field that can be edited, put in place of the
  * selection. Claude with its key; without it the AI of the recorder (Gemini or Groq), when set.
  */
@@ -103,7 +103,7 @@ class ProcessTextActivity : AppCompatActivity() {
             }
             finish()
         }
-        track(showMenuDialog(provider() ?: "Claude", entries))
+        track(showMenuDialog(getString(R.string.ml_pt_label), entries))
     }
 
     /** The Claude key, then [then] (the instruction waiting for it), or back to the list. */
@@ -118,7 +118,7 @@ class ProcessTextActivity : AppCompatActivity() {
     private fun process(instruction: String) {
         val who = provider() ?: return askKey(instruction)
         cancelled = false
-        val progress = showProgressDialog(who, getString(R.string.ml_pt_working)) {
+        val progress = showProgressDialog(getString(R.string.ml_pt_label), getString(R.string.ml_pt_working)) {
             cancelled = true
             job?.cancel()
             finish()
@@ -152,7 +152,7 @@ class ProcessTextActivity : AppCompatActivity() {
 
     /** The answer, to put in place of the selection or to copy; "Other" goes back to the list. */
     private fun showResult(who: String, answer: String) {
-        val (dialog, binding) = baseDialog(who)
+        val (dialog, binding) = baseDialog(getString(R.string.ml_pt_label))
         val ctx = dialog.context
         val primary = ctx.getColorFromAttr(R.attr.primaryColor)
         val body = TextView(ctx).apply {
@@ -163,8 +163,10 @@ class ProcessTextActivity : AppCompatActivity() {
             setPadding(0, 12.dpToPx(), 8.dpToPx(), 12.dpToPx())
         }
         val long = answer.length > 400 || answer.count { it == '\n' } > 10
-        binding.contentContainer.addView(ScrollView(ctx).apply { addView(body) },
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (long) 340.dpToPx() else ViewGroup.LayoutParams.WRAP_CONTENT))
+        // The container is a FrameLayout: text and buttons go one under the other in a column of their own
+        val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(ScrollView(ctx).apply { addView(body) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (long) 340.dpToPx() else ViewGroup.LayoutParams.WRAP_CONTENT))
         val buttons = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 8.dpToPx(), 8.dpToPx(), 0)
@@ -187,7 +189,8 @@ class ProcessTextActivity : AppCompatActivity() {
             setResult(RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, answer))
             dialog.dismiss()
         }
-        binding.contentContainer.addView(buttons, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        column.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        binding.contentContainer.addView(column, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         binding.contentContainer.isVisible = true
         track(dialog)
         dialog.showRespectingStatusBar()
