@@ -433,6 +433,8 @@ class HomeSearchController(
         val ctx = activity.applicationContext
         val key = normalize(q)
         val appRows = apps()
+            // The fake apps of the notification test (Settings > Test) are not on the phone: never among the results
+            .filter { !app.olauncher.helper.TestNotifications.isFake(it.appPackage) }
             .filter { DetoxManager.isAllowed(ctx, it.appPackage) }
             .filter { normalize(it.appLabel).contains(key) }
             .distinctBy { "${it.appPackage}|${it.activityClassName}|${it.user}" }
