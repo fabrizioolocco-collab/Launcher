@@ -808,6 +808,17 @@
     <string name="ml_cal_show_weather">Meteo nell\'intestazione</string>
     <string name="ml_w_sunrise">Alba %1$s · tramonto %2$s</string>
     <string name="ml_cal_card">Scheda con bordo</string>
+    <string name="ml_cal_transparent">Trasparente: testo sullo sfondo, senza riquadro</string>
+    <string name="ml_cal_transparent_text">Colore testo trasparente: %s</string>
+    <string name="ml_cal_transparent_text_title">Colore del testo (trasparente)</string>
+    <string name="ml_cal_transparent_shadow">Ombra testo trasparente: %s</string>
+    <string name="ml_cal_transparent_shadow_title">Ombra del testo (trasparente)</string>
+    <string name="ml_cal_text_white">Bianco</string>
+    <string name="ml_cal_text_dark">Scuro</string>
+    <string name="ml_cal_text_theme">Come il tema</string>
+    <string name="ml_cal_shadow_soft">Morbida</string>
+    <string name="ml_cal_shadow_strong">Forte</string>
+    <string name="ml_cal_shadow_none">Nessuna</string>
     <string name="ml_w_degrees">%d°</string>
     <string name="ml_w_now">Ora</string>
     <string name="ml_w_customize">Valori da mostrare</string>

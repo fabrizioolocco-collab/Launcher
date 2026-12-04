@@ -70,6 +70,12 @@ class CalendarWidgetConfig {
     var background = 0
     /** A card behind the widget: the cards' color with a thin border. */
     var card = true
+    /** No card nor background: the texts straight on the wallpaper, like on the lock screen. */
+    var transparent = false
+    /** Text color in [transparent] mode: white, dark, or the theme's. */
+    var transparentText = TEXT_WHITE
+    /** Shadow behind the texts in [transparent] mode, to read them on any wallpaper. */
+    var transparentShadow = SHADOW_SOFT
     /** The next hours' weather under the header (opens the Weather app). */
     var showWeather = true
     /** The battery as the first cell of the weather row. */
@@ -114,6 +120,9 @@ class CalendarWidgetConfig {
         .put("dec", showDeclined)
         .put("bg", background)
         .put("card", card)
+        .put("tr", transparent)
+        .put("trc", transparentText)
+        .put("trs", transparentShadow)
         .put("wx", showWeather)
         .put("bat", showBattery)
         .put("tdf", todoFilter)
@@ -147,6 +156,14 @@ class CalendarWidgetConfig {
         const val TODO_DONE_STRIKE = 0
         const val TODO_DONE_HIDE = 1
 
+        const val TEXT_WHITE = 0
+        const val TEXT_DARK = 1
+        const val TEXT_THEME = 2
+
+        const val SHADOW_SOFT = 0
+        const val SHADOW_STRONG = 1
+        const val SHADOW_NONE = 2
+
         private fun longs(o: JSONObject, key: String): Set<Long> {
             val a = o.optJSONArray(key) ?: return emptySet()
             return (0 until a.length()).map { a.getLong(it) }.toSet()
@@ -178,6 +195,9 @@ class CalendarWidgetConfig {
             showDeclined = o.optBoolean("dec", false)
             background = o.optInt("bg", 0)
             card = o.optBoolean("card", true)
+            transparent = o.optBoolean("tr", false)
+            transparentText = o.optInt("trc", TEXT_WHITE).coerceIn(0, 2)
+            transparentShadow = o.optInt("trs", SHADOW_SOFT).coerceIn(0, 2)
             showWeather = o.optBoolean("wx", true)
             showBattery = o.optBoolean("bat", true)
             todoFilter = o.optInt("tdf", if (o.optBoolean("td", true)) TODO_SHOW_ALL else TODO_HIDE_ALL).coerceIn(0, 2)

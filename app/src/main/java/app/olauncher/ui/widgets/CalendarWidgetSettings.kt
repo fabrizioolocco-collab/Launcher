@@ -41,6 +41,8 @@ object CalendarWidgetSettings {
         val filterNames = listOf(R.string.ml_cal_todo_show_all, R.string.ml_cal_todo_hide_done, R.string.ml_cal_todo_hide_all).map { activity.getString(it) }
         val placeNames = listOf(R.string.ml_cal_todo_below, R.string.ml_cal_todo_mixed, R.string.ml_cal_todo_above).map { activity.getString(it) }
         val doneNames = listOf(R.string.ml_cal_todo_done_strike, R.string.ml_cal_todo_done_hide).map { activity.getString(it) }
+        val textNames = listOf(R.string.ml_cal_text_white, R.string.ml_cal_text_dark, R.string.ml_cal_text_theme).map { activity.getString(it) }
+        val shadowNames = listOf(R.string.ml_cal_shadow_soft, R.string.ml_cal_shadow_strong, R.string.ml_cal_shadow_none).map { activity.getString(it) }
         val pastNames = listOf(R.string.ml_cal_past_show, R.string.ml_cal_past_dim, R.string.ml_cal_past_hide).map { activity.getString(it) }
         activity.showMenuDialog(
             activity.getString(R.string.ml_cal_settings),
@@ -131,6 +133,19 @@ object CalendarWidgetSettings {
                 },
                 toggle(R.string.ml_cal_show_weather, c.showWeather) { cfg, v -> cfg.showWeather = v },
                 toggle(R.string.ml_cal_show_battery, c.showBattery) { cfg, v -> cfg.showBattery = v },
+                toggle(R.string.ml_cal_transparent, c.transparent) { cfg, v -> cfg.transparent = v },
+                MenuEntry(activity.getString(R.string.ml_cal_transparent_text, textNames[c.transparentText])) {
+                    choose(activity, activity.getString(R.string.ml_cal_transparent_text_title), textNames, c.transparentText) { i ->
+                        view.updateConfig { it.transparentText = i }
+                        reopen()
+                    }
+                },
+                MenuEntry(activity.getString(R.string.ml_cal_transparent_shadow, shadowNames[c.transparentShadow])) {
+                    choose(activity, activity.getString(R.string.ml_cal_transparent_shadow_title), shadowNames, c.transparentShadow) { i ->
+                        view.updateConfig { it.transparentShadow = i }
+                        reopen()
+                    }
+                },
                 toggle(R.string.ml_cal_card, c.card) { cfg, v -> cfg.card = v },
                 toggle(R.string.ml_cal_show_header, c.showHeader) { cfg, v -> cfg.showHeader = v },
                 toggle(R.string.ml_cal_show_clock, c.showClock) { cfg, v -> cfg.showClock = v },

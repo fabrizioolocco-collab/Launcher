@@ -8,6 +8,7 @@ import android.app.Activity
 import android.content.Context
 import android.database.ContentObserver
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.RectF
@@ -91,7 +92,14 @@ class CalendarWidgetView(
     private var events: List<CalendarEvents.Event> = emptyList()
     private var loadedDay = Int.MIN_VALUE
     private var loadJob: Job? = null
-    private val primary = activity.getColorFromAttr(R.attr.primaryColor)
+    private val themePrimary = activity.getColorFromAttr(R.attr.primaryColor)
+    /** The texts' color: the theme's, or the one chosen for the transparent mode. */
+    private val primary: Int
+        get() = if (!config.transparent) themePrimary else when (config.transparentText) {
+            CalendarWidgetConfig.TEXT_WHITE -> Color.WHITE
+            CalendarWidgetConfig.TEXT_DARK -> DARK_TEXT
+            else -> themePrimary
+        }
     /** A look is on (see Skin): its panel and its clock face. */
     private val skinned = Skin.isOn(activity)
     /** Military and tactical looks: stencil clock in the accent colour, condensed type, military date, countdowns (T−08:54), H24. */
@@ -723,6 +731,8 @@ class CalendarWidgetView(
         player.active = config.showPlayer
         player.applyStyle()
         background = when {
+            // Transparent: the texts straight on the wallpaper
+            config.transparent -> null
             // A look: its panel (two cut corners, or a sheet of glass)
             skinned && (config.card || config.background > 0) -> Skin.panel(activity, cutDp = 12, radiusDp = 22).apply {
                 if (!config.card) alpha = config.background * 255 / 100
@@ -740,7 +750,7 @@ class CalendarWidgetView(
             }
             else -> null
         }
-        if (config.card) setPadding(14.dpToPx(), 12.dpToPx(), 14.dpToPx(), 10.dpToPx()) else setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+        if (config.card && !config.transparent) setPadding(14.dpToPx(), 12.dpToPx(), 14.dpToPx(), 10.dpToPx()) else setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         if (isAttachedToWindow) {
             watchBattery(config.showBattery)
             showWeather()
@@ -949,7 +959,7 @@ class CalendarWidgetView(
             fun toggleRow(lead: View, label: String, shown: () -> Boolean, toggle: () -> Unit) {
                 val check = ImageView(activity).apply {
                     setImageResource(R.drawable.ic_m_check)
-                    imageTintList = android.content.res.ColorStateList.valueOf(primary)
+                    imageTintList = android.content.res.ColorStateList.valueOf(themePrimary)
                 }
                 val row = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -965,7 +975,7 @@ class CalendarWidgetView(
                     textSize = 15f
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(primary)
+                    setTextColor(themePrimary)
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(check, LinearLayout.LayoutParams(20.dpToPx(), 20.dpToPx()).apply { marginStart = 8.dpToPx() })
                 fun paint() {
@@ -1315,6 +1325,21 @@ class CalendarWidgetView(
         view.setTextColor(if (s.color != 0) s.color else if (tactical && t == CalendarText.CLOCK) Skin.palette(activity).accent else primary)
         if (tactical && (t == CalendarText.HEADER || t == CalendarText.WEEK)) view.isAllCaps = true
         view.includeFontPadding = false
+        applyShadow(view)
+    }
+
+    /** In transparent mode a soft halo behind the letters (dark behind light text, light behind dark) keeps them readable. */
+    private fun applyShadow(view: TextView) {
+        if (!config.transparent || config.transparentShadow == CalendarWidgetConfig.SHADOW_NONE) {
+            view.setShadowLayer(0f, 0f, 0f, 0)
+            return
+        }
+        val strong = config.transparentShadow == CalendarWidgetConfig.SHADOW_STRONG
+        val light = ColorUtils.calculateLuminance(view.currentTextColor) > 0.5
+        val base = if (light) Color.BLACK else Color.WHITE
+        val color = ColorUtils.setAlphaComponent(base, if (strong) 0xF0 else 0xA0)
+        val d = resources.displayMetrics.density
+        view.setShadowLayer((if (strong) 6f else 4f) * d, 0f, d, color)
     }
 
 
@@ -1361,6 +1386,7 @@ class CalendarWidgetView(
         /** Room of the battery cell and its line. */
         private const val BATTERY_CELL_DP = 36
         private const val UNDO_MS = 4_000L
+        private const val DARK_TEXT = 0xFF161616.toInt()
         private val FILTER_NAMES = listOf(R.string.ml_cal_todo_show_all, R.string.ml_cal_todo_hide_done, R.string.ml_cal_todo_hide_all)
 
         private val attached = mutableSetOf<CalendarWidgetView>()

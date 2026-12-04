@@ -811,6 +811,17 @@
     <string name="ml_cal_show_weather">Weather in the header</string>
     <string name="ml_w_sunrise">Sunrise %1$s · sunset %2$s</string>
     <string name="ml_cal_card">Card with a border</string>
+    <string name="ml_cal_transparent">Transparent: texts on the wallpaper, no card</string>
+    <string name="ml_cal_transparent_text">Transparent text color: %s</string>
+    <string name="ml_cal_transparent_text_title">Text color (transparent)</string>
+    <string name="ml_cal_transparent_shadow">Transparent text shadow: %s</string>
+    <string name="ml_cal_transparent_shadow_title">Text shadow (transparent)</string>
+    <string name="ml_cal_text_white">White</string>
+    <string name="ml_cal_text_dark">Dark</string>
+    <string name="ml_cal_text_theme">Like the theme</string>
+    <string name="ml_cal_shadow_soft">Soft</string>
+    <string name="ml_cal_shadow_strong">Strong</string>
+    <string name="ml_cal_shadow_none">None</string>
     <string name="ml_w_degrees">%d°</string>
     <string name="ml_w_now">Now</string>
     <string name="ml_w_customize">Values shown</string>
