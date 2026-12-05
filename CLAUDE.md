@@ -20,3 +20,11 @@ pushing the commits:
 
 After every change pushed for the user, publish a new version right away (next X.Y, e.g. 0.92 -> 0.93)
 without waiting to be asked: the user installs every change from Obtainium.
+
+## Garmin watch app
+
+`garmin/` is a Connect IQ app (Monkey C) for the Instinct 3 Solar 45mm: today's events and todos,
+fed by the launcher (`helper/GarminBridge.kt`) through Garmin Connect. `garmin/build.sh` builds it
+(SDK downloaded at build time; the watch's device files come from a public Docker image); the
+release workflow attaches the `.prg` to the release, and the `.iq` store package when the secret
+`GARMIN_KEY_BASE64` (the developer key) exists. It can't be built or run in the cloud session.
