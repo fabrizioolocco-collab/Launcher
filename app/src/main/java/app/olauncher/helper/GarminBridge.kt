@@ -156,10 +156,15 @@ object GarminBridge {
                 try {
                     ciq.registerForAppEvents(device, app, appListener)
                     names += device.friendlyName.orEmpty()
+                    // The watches that asked before the launcher was last started get the list again
+                    if (device.deviceIdentifier.toString() in prefs.getStringSet("watches", emptySet()).orEmpty() &&
+                        device.deviceIdentifier !in asked
+                    ) asked[device.deviceIdentifier] = device to 0L
                     // A watch that connects later is listened to as well
                     ciq.registerForDeviceEvents(device) { d, status ->
                         if (status == IQDevice.IQDeviceStatus.CONNECTED) try {
                             ciq.registerForAppEvents(d, app, appListener)
+                            if (d.deviceIdentifier in asked) send(d)
                         } catch (e: Throwable) {
                             failed("listen again", e)
                         }
@@ -169,21 +174,32 @@ object GarminBridge {
                 }
             }
             registered = "${clock()} ${names.joinToString().ifEmpty { "none" }}"
+            pushToConnected()
         } catch (e: Throwable) {
             failed("devices", e)
         }
+    }
+
+    private val prefs by lazy { context.getSharedPreferences("garmin", Context.MODE_PRIVATE) }
+
+    /** A watch that asked has the app: it is kept (also after the launcher restarts) to send it the list. */
+    private fun remember(device: IQDevice) {
+        asked[device.deviceIdentifier] = device to System.currentTimeMillis()
+        val ids = prefs.getStringSet("watches", emptySet()).orEmpty()
+        val id = device.deviceIdentifier.toString()
+        if (id !in ids) prefs.edit().putStringSet("watches", ids + id).apply()
     }
 
     private fun handle(device: IQDevice?, message: Map<*, *>) {
         device ?: return
         when (message["t"]) {
             "get" -> {
-                asked[device.deviceIdentifier] = device to System.currentTimeMillis()
+                remember(device)
                 send(device)
             }
 
             "done" -> {
-                asked[device.deviceIdentifier] = device to System.currentTimeMillis()
+                remember(device)
                 val id = message["id"]?.toString()?.toLongOrNull()
                 // Its listener sends the new list; an unknown id (already done here) just gets the list again
                 if (id == null || TodoStore.complete(context, id) == null) send(device)
@@ -191,7 +207,7 @@ object GarminBridge {
 
             // A tick taken back on the watch: the latest completion of that todo is undone
             "undo" -> {
-                asked[device.deviceIdentifier] = device to System.currentTimeMillis()
+                remember(device)
                 val id = message["id"]?.toString()?.toLongOrNull()
                 val record = TodoStore.history(context).filter { it.todoId == id }.maxByOrNull { it.at }
                 if (record != null) TodoStore.undo(context, record) else send(device)

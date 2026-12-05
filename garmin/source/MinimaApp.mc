@@ -125,8 +125,18 @@ class PhoneService extends System.ServiceDelegate {
     }
 
     function onPhoneAppMessage(msg) {
-        publishNext(msg.data);
-        Background.exit(msg.data);
+        var data = msg.data;
+        publishNext(data);
+        // Kept at once, for the glance (which may not be told what the service hands over)
+        try {
+            if (data instanceof Lang.Dictionary && data["i"] != null) {
+                Storage.setValue("i", data["i"]);
+                Storage.setValue("w", data["w"] != null ? data["w"] : 0);
+                Storage.setValue("t", Time.today().value());
+            }
+        } catch (e) {
+        }
+        Background.exit(data);
     }
 }
 
@@ -157,33 +167,36 @@ class MinimaGlance extends WatchUi.GlanceView {
         var now = clock.hour * 60 + clock.min;
         var next = null;
         var going = null;
+        var first = null;
         var todos = 0;
-        var late = 0;
         for (var i = 0; i < items.size(); i++) {
             var it = items[i];
-            if (it[0] != 0) {
+            if (it[0] != 0 || it[1] == 2) {
                 continue;
             }
-            var isLate = it.size() > 7 && it[7] > 0;
             if (it[1] == 1) {
                 todos++;
-                if (isLate) {
-                    late++;
+                if (first == null) {
+                    first = it;
                 }
             }
-            if (it[2] < 0 || it[1] == 2 || isLate) {
+            var isLate = it.size() > 7 && it[7] > 0;
+            if (it[2] < 0 || isLate) {
                 continue;
             }
-            // The first still to start; else the event that is on
-            if (next == null && it[2] > now) {
-                next = it;
-            } else if (going == null && it[1] == 0 && it[2] <= now && it[3] > now) {
+            if (going == null && it[1] == 0 && it[2] <= now && it[3] > now) {
                 going = it;
+            } else if (next == null && it[2] > now) {
+                next = it;
             }
         }
+        // The event that is on, else the next thing with a time, else the first todo left
         var line1 = WatchUi.loadResource(Rez.Strings.Nothing);
         var line2 = "";
-        if (next != null) {
+        if (going != null) {
+            line1 = going[4];
+            line2 = WatchUi.loadResource(Rez.Strings.Until) + " " + hm(going[3]);
+        } else if (next != null) {
             line1 = hm(next[2]) + " " + next[4];
             var left = next[2] - now;
             line2 = WatchUi.loadResource(Rez.Strings.In) + " ";
@@ -192,16 +205,9 @@ class MinimaGlance extends WatchUi.GlanceView {
             } else {
                 line2 = line2 + (left / 60).format("%d") + "h" + (left % 60).format("%02d");
             }
-        } else if (going != null) {
-            line1 = going[4];
-            line2 = WatchUi.loadResource(Rez.Strings.Until) + " " + hm(going[3]);
-        }
-        if (todos > 0) {
-            var count = todos.format("%d") + " ToDo";
-            if (late > 0 && line2.length() == 0) {
-                count = count + ", " + late.format("%d") + " " + WatchUi.loadResource(Rez.Strings.Late);
-            }
-            line2 = line2.length() == 0 ? count : line2 + ", " + count;
+        } else if (first != null) {
+            line1 = first[4];
+            line2 = todos.format("%d") + " ToDo";
         }
         if (line2.length() == 0) {
             dc.drawText(0, h / 2 - fh / 2, font, line1, Graphics.TEXT_JUSTIFY_LEFT);
