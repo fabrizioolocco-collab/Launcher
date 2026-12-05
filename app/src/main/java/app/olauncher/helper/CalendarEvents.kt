@@ -267,6 +267,31 @@ object CalendarEvents {
     }
 
     /**
+     * Of [ids], the calendar with the most events from a month ago to a month ahead: the one in use,
+     * where a new event is expected to go (null when none has any). Blocking.
+     */
+    fun busiestCalendar(context: Context, ids: Set<Long>): Long? {
+        if (!hasPermission(context) || ids.isEmpty()) return null
+        val now = System.currentTimeMillis()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, now - 30 * DAY_MS)
+            ContentUris.appendId(it, now + 30 * DAY_MS)
+        }.build()
+        val counts = HashMap<Long, Int>()
+        try {
+            context.contentResolver.query(uri, arrayOf(CalendarContract.Instances.CALENDAR_ID), null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    if (id in ids) counts[id] = (counts[id] ?: 0) + 1
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return counts.maxByOrNull { it.value }?.key
+    }
+
+    /**
      * Adds an event to [calendarId]. Timed: [begin] / [end] in millis. All day: [begin] / [end] are
      * the UTC midnights of the first day and of the day after the last. [rrule] empty: no repetition;
      * [reminder] minutes before, below 0: none. Returns the event's id, null when it failed. Blocking.

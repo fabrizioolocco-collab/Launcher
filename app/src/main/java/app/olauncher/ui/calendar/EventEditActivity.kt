@@ -150,9 +150,11 @@ class EventEditActivity : AppCompatActivity() {
     private fun loadCalendars() {
         calendars = CalendarEvents.writableCalendars(this)
         if (calendars.none { it.id == calendarId }) {
-            // The account's own calendar (named like the account) before the others
+            // The one in use (with the most events around today), else the account's own (named like
+            // the account), else the first
             val shown = calendars.filter { it.visible }.ifEmpty { calendars }
-            calendarId = (shown.firstOrNull { it.name.equals(it.account, ignoreCase = true) } ?: shown.firstOrNull())?.id ?: -1L
+            calendarId = CalendarEvents.busiestCalendar(this, shown.map { it.id }.toSet())
+                ?: (shown.firstOrNull { it.name.equals(it.account, ignoreCase = true) } ?: shown.firstOrNull())?.id ?: -1L
         }
     }
 
@@ -570,7 +572,8 @@ class EventEditActivity : AppCompatActivity() {
         private const val EXTRA_START = "event_start"
         private const val EXTRA_END = "event_end"
         private const val PREFS = "event_edit"
-        private const val PREF_CALENDAR = "calendar"
+        // "calendar" was the first choice made without looking at which one is in use
+        private const val PREF_CALENDAR = "calendar2"
         private const val PREF_ALERT = "alert"
         private const val REQUEST_CALENDAR = 7130
         private val REPEAT_NAMES = listOf(
