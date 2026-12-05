@@ -235,5 +235,19 @@ object GarminBridge {
     }
 
     private fun row(offset: Int, kind: Int, start: Int, end: Int, title: String, id: String, place: String): List<Any> =
-        arrayListOf(offset, kind, start, end, title.trim().take(MAX_TITLE), id, place.trim().take(MAX_TITLE))
+        arrayListOf(offset, kind, start, end, plain(title).take(MAX_TITLE), id, plain(place).take(MAX_TITLE))
+
+    /** Without emoji and other pictures: the watch has no glyphs for them (they stay on the phone). */
+    private fun plain(text: String): String {
+        val out = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            val picture = cp >= 0x1F000 || cp in 0x2190..0x2BFF || cp in 0xFE00..0xFE0F || cp in 0x3000..0x303F ||
+                    cp == 0x200D || cp == 0x20E3 || cp == 0x3297 || cp == 0x3299 || cp == 0x00A9 || cp == 0x00AE || cp == 0x2122
+            if (!picture) out.appendCodePoint(cp)
+        }
+        return out.toString().replace(Regex("\\s+"), " ").trim()
+    }
 }
