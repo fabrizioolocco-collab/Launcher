@@ -24,6 +24,8 @@ class MinimaApp extends Application.AppBase {
     var week = 0;
     // The phone's words for "nothing left to do"
     var nothing = "-";
+    // Minutes after which an event that is over leaves the list (-1: it stays)
+    var past = -1;
     // The phone answered since the app opened (else the rows are the ones kept from before)
     var fresh = false;
     // The last request to the phone: 0 not sent yet, 1 on its way, 2 delivered, 3 failed
@@ -48,6 +50,8 @@ class MinimaApp extends Application.AppBase {
                 week = w != null ? w : 0;
                 var n = Storage.getValue("n");
                 nothing = n != null ? n : "-";
+                var p = Storage.getValue("p");
+                past = p != null ? p : -1;
                 return true;
             }
         }
@@ -63,6 +67,7 @@ class MinimaApp extends Application.AppBase {
             if (data["n"] != null) {
                 nothing = data["n"];
             }
+            past = data["p"] != null ? data["p"] : -1;
             fresh = true;
             keep();
             publishNext(data);
@@ -83,6 +88,7 @@ class MinimaApp extends Application.AppBase {
         Storage.setValue("i", items);
         Storage.setValue("w", week);
         Storage.setValue("n", nothing);
+        Storage.setValue("p", past);
         Storage.setValue("t", Time.today().value());
     }
 
@@ -140,6 +146,7 @@ class PhoneService extends System.ServiceDelegate {
                 Storage.setValue("i", data["i"]);
                 Storage.setValue("w", data["w"] != null ? data["w"] : 0);
                 Storage.setValue("n", data["n"] != null ? data["n"] : "-");
+                Storage.setValue("p", data["p"] != null ? data["p"] : -1);
                 Storage.setValue("t", Time.today().value());
             }
         } catch (e) {

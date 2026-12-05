@@ -1427,5 +1427,9 @@
     <string name="ml_ev_draft_hint">Trascina per spostare, trascina i bordi per allungare o accorciare, tocca per confermare</string>
     <string name="ml_garmin_title">Orologio Garmin</string>
     <string name="ml_garmin_retry">Riprova</string>
+    <string name="ml_garmin_calendars">Calendari sull\'orologio</string>
+    <string name="ml_garmin_hide_past">Nascondi eventi finiti da 5 minuti</string>
+    <string name="ml_garmin_show_done">Mostra ToDo appena fatti</string>
+    <string name="ml_garmin_link">Collegamento</string>
     <string name="ml_garmin_nothing_left">Tutto fatto</string>
 </resources>

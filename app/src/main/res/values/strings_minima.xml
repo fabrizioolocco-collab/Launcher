@@ -1430,5 +1430,9 @@
     <string name="ml_ev_draft_hint">Drag to move, drag the edges to change the length, tap to confirm</string>
     <string name="ml_garmin_title">Garmin watch</string>
     <string name="ml_garmin_retry">Try again</string>
+    <string name="ml_garmin_calendars">Calendars on the watch</string>
+    <string name="ml_garmin_hide_past">Hide events over for 5 minutes</string>
+    <string name="ml_garmin_show_done">Show todos just done</string>
+    <string name="ml_garmin_link">Connection</string>
     <string name="ml_garmin_nothing_left">All done</string>
 </resources>

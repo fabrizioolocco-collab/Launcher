@@ -33,6 +33,7 @@ object GarminBridge {
     private const val REFRESH_MS = 15 * 60_000L
     /** A todo done stays on the watch this long (to take the tick back), then it's gone from its list. */
     private const val DONE_SHOWN_MS = 3 * 60_000L
+    private const val PAST_SHOWN_MIN = 5
 
     private lateinit var context: Context
     private var sdk: ConnectIQ? = null
@@ -182,6 +183,32 @@ object GarminBridge {
 
     private val prefs by lazy { context.getSharedPreferences("garmin", Context.MODE_PRIVATE) }
 
+    // What the watch shows, chosen from the calendar's menu (apart from the widget's own settings)
+
+    /** Calendars whose events don't go to the watch. */
+    var hiddenCalendars: Set<Long>
+        get() = prefs.getStringSet("hidden_calendars", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+        set(value) {
+            prefs.edit().putStringSet("hidden_calendars", value.map { it.toString() }.toSet()).apply()
+            pushToConnected()
+        }
+
+    /** Events over for more than [PAST_SHOWN_MIN] minutes leave the watch's list. */
+    var hidePast: Boolean
+        get() = prefs.getBoolean("hide_past", true)
+        set(value) {
+            prefs.edit().putBoolean("hide_past", value).apply()
+            pushToConnected()
+        }
+
+    /** A todo just done stays a few minutes, struck through (else it leaves at once). */
+    var showDone: Boolean
+        get() = prefs.getBoolean("show_done", true)
+        set(value) {
+            prefs.edit().putBoolean("show_done", value).apply()
+            pushToConnected()
+        }
+
     /** A watch that asked has the app: it is kept (also after the launcher restarts) to send it the list. */
     private fun remember(device: IQDevice) {
         asked[device.deviceIdentifier] = device to System.currentTimeMillis()
@@ -252,17 +279,22 @@ object GarminBridge {
     /**
      * {"i": [[day offset, kind (0 event, 1 todo, 2 todo done), start minute or -1, end minute or -1,
      * title, todo id or "", place, days late (a todo of the days before, as on the widget; else 0)], ...],
-     * "w": the week's number, "n": the words for "nothing left to do" (for the watch face)}, the rows in the order to show them.
+     * "w": the week's number, "n": the words for "nothing left to do" (for the watch face),
+     * "p": minutes after which an event that is over leaves the list (-1: it stays)}, the rows in the order to show them.
      */
     private fun payload(): HashMap<String, Any> {
         val now = System.currentTimeMillis()
         val today = CalendarEvents.julianDay(now)
         val widget = HomeWidgetsRepository(context).load().firstOrNull { it.builtin == CalendarWidgetView.KIND }?.appWidgetId
         val config = if (widget != null) CalendarWidgetRepository(context).load(widget) else CalendarWidgetConfig()
-        val events = CalendarEvents.events(context, today, today + DAYS - 1, config).filter { !config.hides(it.calendarId) }
+        val events = CalendarEvents.events(context, today, today + DAYS - 1, config).let { all ->
+            val hidden = hiddenCalendars
+            val past = hidePast
+            all.filter { !config.hides(it.calendarId) && it.calendarId !in hidden && !(past && !it.allDay && it.end + PAST_SHOWN_MIN * 60_000L <= now) }
+        }
         fun visible(category: Long) = config.todoCategories.isEmpty() || category in config.todoCategories
         val todos = if (config.showTodos) TodoStore.todos(context).filter { !it.done && it.due != NO_DAY && visible(it.category) } else emptyList()
-        val history = if (config.showTodos) TodoStore.history(context).filter { visible(it.category) } else emptyList()
+        val history = if (config.showTodos && showDone) TodoStore.history(context).filter { visible(it.category) } else emptyList()
         val items = ArrayList<Any>()
         for (offset in 0 until DAYS) {
             val day = today + offset
@@ -288,7 +320,8 @@ object GarminBridge {
             firstDayOfWeek = java.util.Calendar.MONDAY
             minimalDaysInFirstWeek = 4
         }.get(java.util.Calendar.WEEK_OF_YEAR)
-        return hashMapOf("i" to items, "w" to week, "n" to context.getString(R.string.ml_garmin_nothing_left))
+        return hashMapOf("i" to items, "w" to week, "n" to context.getString(R.string.ml_garmin_nothing_left),
+            "p" to if (hidePast) PAST_SHOWN_MIN else -1)
     }
 
     private fun row(offset: Int, kind: Int, start: Int, end: Int, title: String, id: String, place: String, late: Int): List<Any> =

@@ -46,6 +46,7 @@ import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.showDropdown
 import app.olauncher.helper.showMenuDialog
+import app.olauncher.helper.showMultiSelectDialog
 import app.olauncher.helper.showToast
 import app.olauncher.ui.todo.TODO_LATE_COLOR
 import app.olauncher.ui.todo.TodoActivity
@@ -1123,10 +1124,40 @@ class CalendarWidgetView(
 
     /** The link with the Garmin watch app, as it stands now: to see where it stops when the watch gets nothing. */
     private fun showGarmin() {
+        val bridge = app.olauncher.helper.GarminBridge
+        val calendars = CalendarEvents.calendars(activity)
+        val hidden = bridge.hiddenCalendars
+        val settings = listOf(
+            MenuEntry(
+                activity.getString(R.string.ml_garmin_calendars),
+                value = "${calendars.count { it.id !in hidden }}/${calendars.size}",
+            ) {
+                val checked = calendars.indices.filter { calendars[it].id !in hidden }.toSet()
+                activity.showMultiSelectDialog(
+                    activity.getString(R.string.ml_garmin_calendars), calendars.map { "${it.name} (${it.account})" }, checked,
+                    activity.getString(R.string.ml_done)
+                ) { selected ->
+                    bridge.hiddenCalendars = calendars.indices.filter { it !in selected }.map { calendars[it].id }.toSet()
+                    showGarmin()
+                }
+            },
+            MenuEntry(activity.getString(R.string.ml_garmin_hide_past), checked = bridge.hidePast, onToggle = {
+                bridge.hidePast = it
+                true
+            }),
+            MenuEntry(activity.getString(R.string.ml_garmin_show_done), checked = bridge.showDone, onToggle = {
+                bridge.showDone = it
+                true
+            }),
+        )
+        var first = true
+        val status = bridge.status().map { (label, value) ->
+            MenuEntry("$label: $value", section = if (first) activity.getString(R.string.ml_garmin_link) else null).also { first = false }
+        }
         activity.showMenuDialog(activity.getString(R.string.ml_garmin_title),
-            app.olauncher.helper.GarminBridge.status().map { (label, value) -> MenuEntry("$label: $value") } +
+            settings + status +
                 MenuEntry(activity.getString(R.string.ml_garmin_retry)) {
-                    app.olauncher.helper.GarminBridge.retry()
+                    bridge.retry()
                     postDelayed({ if (isAttachedToWindow) showGarmin() }, 1500)
                 })
     }

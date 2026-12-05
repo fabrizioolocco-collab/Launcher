@@ -69,11 +69,18 @@ class TodayView extends WatchUi.View {
     }
 
     function build() {
-        var items = Application.getApp().items;
+        var app = Application.getApp();
+        var items = app.items;
+        var clock = System.getClockTime();
+        var now = clock.hour * 60 + clock.min;
         rows = [];
         var g = 0;
         for (var i = 0; i < items.size(); i++) {
             var it = items[i];
+            // An event of today over for a while is no longer listed (when the phone says so)
+            if (app.past >= 0 && it[0] == 0 && it[1] == 0 && it[2] >= 0 && it[3] + app.past <= now) {
+                continue;
+            }
             if (it[0] != g) {
                 g = it[0];
                 rows.add([1, g]);
