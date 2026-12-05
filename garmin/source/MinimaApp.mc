@@ -77,6 +77,10 @@ class MinimaApp extends Application.AppBase {
         Communications.transmit({ "t" => "done", "id" => id }, null, new QuietListener());
     }
 
+    function undo(id) {
+        Communications.transmit({ "t" => "undo", "id" => id }, null, new QuietListener());
+    }
+
     // The phone's messages wake the background service when the app isn't open
     function listenInBackground() {
         if ((Toybox has :Background) && (Background has :registerForPhoneAppMessageEvent)) {

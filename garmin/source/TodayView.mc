@@ -127,6 +127,13 @@ class TodayView extends WatchUi.View {
             it[1] = 2;
             app.keep();
             app.done(it[5]);
+        } else if (it[1] == 2) {
+            // Ticked by mistake: back to do (the phone takes the completion back)
+            if (it[5].length() > 0) {
+                it[1] = 1;
+                app.keep();
+                app.undo(it[5]);
+            }
         } else if (it[1] == 0) {
             detail = !detail;
         }
@@ -193,12 +200,25 @@ class TodayView extends WatchUi.View {
         scrolls = false;
 
         // Day and time
-        var headY = 18;
-        var hb = bounds(w, headY, sh, box);
+        // The day and the time on two short lines beside the small window, cut where it begins;
+        // the list starts under it, where the rows have the whole width
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(hb[0] + 2, headY, small, info.day_of_week + " " + info.day + " " + hm(nowMin), Graphics.TEXT_JUSTIFY_LEFT);
-        var y0 = headY + sh + 2;
+        var y0 = 20 + sh * 2 + 2;
+        if (box != null && box[1] + box[3] + 3 > y0) {
+            y0 = box[1] + box[3] + 3;
+        }
+        var headY = y0 - 3 - sh * 2;
+        var heads = [info.day_of_week + " " + info.day, hm(nowMin)];
+        for (var i = 0; i < 2; i++) {
+            var hy = headY + i * sh;
+            var hb = bounds(w, hy, sh, box);
+            if (hb[1] - hb[0] > 8) {
+                dc.setClip(hb[0], hy, hb[1] - hb[0], sh);
+                dc.drawText(hb[0] + 2, hy, small, heads[i], Graphics.TEXT_JUSTIFY_LEFT);
+                dc.clearClip();
+            }
+        }
 
         if (detail && rows.size() > 0 && rows[sel][0] == 0) {
             drawDetail(dc, items[rows[sel][1]], w, y0, font, rowH, box);
@@ -216,7 +236,7 @@ class TodayView extends WatchUi.View {
             return;
         }
 
-        var visible = (h - 10 - y0) / rowH;
+        var visible = (h - 6 - y0) / rowH;
         if (visible < 1) {
             visible = 1;
         }

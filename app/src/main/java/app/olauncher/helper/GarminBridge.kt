@@ -30,6 +30,8 @@ object GarminBridge {
     private const val MAX_PER_DAY = 12
     private const val MAX_TITLE = 48
     private const val REFRESH_MS = 15 * 60_000L
+    /** A todo done stays on the watch this long (to take the tick back), then it's gone from its list. */
+    private const val DONE_SHOWN_MS = 3 * 60_000L
 
     private lateinit var context: Context
     private var sdk: ConnectIQ? = null
@@ -58,9 +60,18 @@ object GarminBridge {
         context = appContext.applicationContext
         connect()
         // A todo changed on the phone: the watch knows (its glance too, through its background service)
-        TodoStore.addListener { main.post { pushToConnected() } }
+        TodoStore.addListener {
+            main.post {
+                pushToConnected()
+                // And again when a todo just done leaves the watch's list
+                main.removeCallbacks(afterDone)
+                main.postDelayed(afterDone, DONE_SHOWN_MS + 3_000L)
+            }
+        }
         main.postDelayed(refresh, REFRESH_MS)
     }
+
+    private val afterDone = Runnable { pushToConnected() }
 
     /** Now and then the watch gets the list by itself, so its glance isn't left behind (e.g. a new event). */
     private val refresh = object : Runnable {
@@ -176,6 +187,14 @@ object GarminBridge {
                 // Its listener sends the new list; an unknown id (already done here) just gets the list again
                 if (id == null || TodoStore.complete(context, id) == null) send(device)
             }
+
+            // A tick taken back on the watch: the latest completion of that todo is undone
+            "undo" -> {
+                asked[device.deviceIdentifier] = device to System.currentTimeMillis()
+                val id = message["id"]?.toString()?.toLongOrNull()
+                val record = TodoStore.history(context).filter { it.todoId == id }.maxByOrNull { it.at }
+                if (record != null) TodoStore.undo(context, record) else send(device)
+            }
         }
     }
 
@@ -242,9 +261,9 @@ object GarminBridge {
                 val group = if (t.due < today) 1 else if (time < 0) 3 else 2
                 rows += Triple(group, time, row(offset, 1, time, -1, t.title, t.id.toString(), "", if (t.due < today) today - t.due else 0))
             }
-            history.filter { it.day == day }.forEach { d ->
+            history.filter { it.day == day && now - it.at < DONE_SHOWN_MS }.forEach { d ->
                 val time = if (d.time == NO_TIME) -1 else d.time
-                rows += Triple(if (time < 0) 3 else 2, time, row(offset, 2, time, -1, d.title, "", "", 0))
+                rows += Triple(if (time < 0) 3 else 2, time, row(offset, 2, time, -1, d.title, d.todoId.toString(), "", 0))
             }
             rows.sortedWith(compareBy({ it.first }, { it.second })).take(MAX_PER_DAY).forEach { items.add(it.third) }
         }
