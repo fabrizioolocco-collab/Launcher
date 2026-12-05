@@ -22,6 +22,8 @@ class MinimaApp extends Application.AppBase {
     var items = [];
     // The week's number, as the phone counts it (0: not known)
     var week = 0;
+    // The phone's words for "nothing left to do"
+    var nothing = "-";
     // The phone answered since the app opened (else the rows are the ones kept from before)
     var fresh = false;
     // The last request to the phone: 0 not sent yet, 1 on its way, 2 delivered, 3 failed
@@ -44,6 +46,8 @@ class MinimaApp extends Application.AppBase {
                 items = saved;
                 var w = Storage.getValue("w");
                 week = w != null ? w : 0;
+                var n = Storage.getValue("n");
+                nothing = n != null ? n : "-";
                 return true;
             }
         }
@@ -55,6 +59,9 @@ class MinimaApp extends Application.AppBase {
             items = data["i"];
             if (data["w"] != null) {
                 week = data["w"];
+            }
+            if (data["n"] != null) {
+                nothing = data["n"];
             }
             fresh = true;
             keep();
@@ -75,6 +82,7 @@ class MinimaApp extends Application.AppBase {
     function keep() {
         Storage.setValue("i", items);
         Storage.setValue("w", week);
+        Storage.setValue("n", nothing);
         Storage.setValue("t", Time.today().value());
     }
 
@@ -107,7 +115,6 @@ class MinimaApp extends Application.AppBase {
     }
 
     function getGlanceView() {
-        listenInBackground();
         return [new MinimaGlance()];
     }
 
@@ -132,6 +139,7 @@ class PhoneService extends System.ServiceDelegate {
             if (data instanceof Lang.Dictionary && data["i"] != null) {
                 Storage.setValue("i", data["i"]);
                 Storage.setValue("w", data["w"] != null ? data["w"] : 0);
+                Storage.setValue("n", data["n"] != null ? data["n"] : "-");
                 Storage.setValue("t", Time.today().value());
             }
         } catch (e) {
@@ -140,9 +148,9 @@ class PhoneService extends System.ServiceDelegate {
     }
 }
 
-// In the watch's list of glances: the next event of the day (or todo with a time) and under it how
-// long until it starts; with none to come, the event going on and until when. Then how many todos
-// are left, with those of the days before.
+// In the watch's list of glances: the event going on and until when ("> 12:30"); else the next event
+// or todo with a time and how long until it ("-42 min"); else the first todo left and how many;
+// else the phone's words for nothing left to do.
 (:glance)
 class MinimaGlance extends WatchUi.GlanceView {
 
@@ -150,16 +158,25 @@ class MinimaGlance extends WatchUi.GlanceView {
         GlanceView.initialize();
     }
 
+    // No words from the resources here (a glance may not have them): the phone's, or none
     function onUpdate(dc) {
+        try {
+            draw(dc);
+        } catch (e) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(0, dc.getHeight() / 2, Graphics.FONT_GLANCE, "Minima", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    function draw(dc) {
         var app = Application.getApp();
         var h = dc.getHeight();
-        var w = dc.getWidth();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var font = Graphics.FONT_GLANCE;
         var fh = dc.getFontHeight(font);
         if (!app.load()) {
             dc.drawText(0, h / 2 - fh, font, "Minima", Graphics.TEXT_JUSTIFY_LEFT);
-            dc.drawText(0, h / 2, font, WatchUi.loadResource(Rez.Strings.OpenToUpdate), Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(0, h / 2, font, "...", Graphics.TEXT_JUSTIFY_LEFT);
             return;
         }
         var items = app.items;
@@ -191,19 +208,18 @@ class MinimaGlance extends WatchUi.GlanceView {
             }
         }
         // The event that is on, else the next thing with a time, else the first todo left
-        var line1 = WatchUi.loadResource(Rez.Strings.Nothing);
+        var line1 = app.nothing;
         var line2 = "";
         if (going != null) {
             line1 = going[4];
-            line2 = WatchUi.loadResource(Rez.Strings.Until) + " " + hm(going[3]);
+            line2 = "> " + hm(going[3]);
         } else if (next != null) {
             line1 = hm(next[2]) + " " + next[4];
             var left = next[2] - now;
-            line2 = WatchUi.loadResource(Rez.Strings.In) + " ";
             if (left < 60) {
-                line2 = line2 + left.format("%d") + " min";
+                line2 = "-" + left.format("%d") + " min";
             } else {
-                line2 = line2 + (left / 60).format("%d") + "h" + (left % 60).format("%02d");
+                line2 = "-" + (left / 60).format("%d") + "h" + (left % 60).format("%02d");
             }
         } else if (first != null) {
             line1 = first[4];
