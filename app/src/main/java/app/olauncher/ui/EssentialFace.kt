@@ -47,6 +47,14 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
     /** A tap on a tag or on the appointment (essential home opens the calendar under them). */
     var onTap: (() -> Unit)? = null
 
+    /** Only the clock: the calendar stays open under it and already shows the date, battery, weather and appointments. */
+    var compact = false
+        set(value) {
+            if (field == value) return
+            field = value
+            refresh()
+        }
+
     val view = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
@@ -160,7 +168,7 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
     }
 
     fun refresh() {
-        date.visibility = if (prefs.essentialShows(Prefs.ESSENTIAL_DATE)) View.VISIBLE else View.GONE
+        date.visibility = if (!compact && prefs.essentialShows(Prefs.ESSENTIAL_DATE)) View.VISIBLE else View.GONE
         showBattery()
         showAlarm()
         showWeather()
@@ -168,7 +176,7 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
     }
 
     private fun updateTags() {
-        tags.visibility = if ((0 until tags.childCount).any { tags.getChildAt(it).visibility == View.VISIBLE }) View.VISIBLE else View.GONE
+        tags.visibility = if (!compact && (0 until tags.childCount).any { tags.getChildAt(it).visibility == View.VISIBLE }) View.VISIBLE else View.GONE
     }
 
     private fun readBattery(intent: Intent) {
@@ -226,7 +234,7 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
     }
 
     private fun showEvent() {
-        if (!prefs.essentialShows(Prefs.ESSENTIAL_EVENT) || !CalendarEvents.hasPermission(context)) {
+        if (compact || !prefs.essentialShows(Prefs.ESSENTIAL_EVENT) || !CalendarEvents.hasPermission(context)) {
             event.visibility = View.GONE
             return
         }
@@ -238,7 +246,7 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
                     .filter { !it.allDay && it.end > now }
                     .minByOrNull { it.begin }
             }
-            if (next == null) {
+            if (next == null || compact) {
                 event.visibility = View.GONE
                 return@launch
             }

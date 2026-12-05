@@ -174,6 +174,10 @@ class EssentialHome(
         })
         layer.addView(page, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place() }
+        // The face shrinks to the clock alone when the calendar is always open: the calendar moves up
+        face.view.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) face.view.post { place() }
+        }
         searchRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place() }
         root.addView(layer, root.indexOfChild(homeColumn) + 1,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -276,6 +280,7 @@ class EssentialHome(
             }
         }
         calendarOpen = true
+        face.compact = alwaysOpen()
         view.visibility = View.VISIBLE
         view.animate().cancel()
         view.alpha = if (animate) 0f else 1f
@@ -286,6 +291,7 @@ class EssentialHome(
     private fun closeCalendar(animate: Boolean) {
         if (!calendarOpen) return
         calendarOpen = false
+        face.compact = false
         val view = calendar ?: return
         view.animate().cancel()
         if (animate) view.animate().alpha(0f).setDuration(150).withEndAction {
