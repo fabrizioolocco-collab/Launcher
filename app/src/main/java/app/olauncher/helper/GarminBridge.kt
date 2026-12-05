@@ -234,8 +234,8 @@ object GarminBridge {
 
     /**
      * {"i": [[day offset, kind (0 event, 1 todo, 2 todo done), start minute or -1, end minute or -1,
-     * title, todo id or "", place, days late (a todo of the days before, as on the widget; else 0)], ...]},
-     * in the order to show them.
+     * title, todo id or "", place, days late (a todo of the days before, as on the widget; else 0)], ...],
+     * "w": the week's number}, the rows in the order to show them.
      */
     private fun payload(): HashMap<String, Any> {
         val now = System.currentTimeMillis()
@@ -254,7 +254,7 @@ object GarminBridge {
             events.filter { day in it.startDay..it.endDay }.forEach { e ->
                 val start = if (e.allDay || e.startDay < day) -1 else ((e.begin - CalendarEvents.dayStart(day)) / 60_000L).toInt()
                 val end = if (start < 0) -1 else if (e.endDay > day) 1440 else ((e.end - CalendarEvents.dayStart(day)) / 60_000L).toInt()
-                rows += Triple(if (start < 0) 0 else 2, start, row(offset, 0, start, end, e.title, "", "", 0))
+                rows += Triple(if (start < 0) 0 else 2, start, row(offset, 0, start, end, e.title, "", e.location, 0))
             }
             todos.filter { (it.due == day && day >= today) || (day == today && it.due < today) }.forEach { t ->
                 val time = if (t.time == NO_TIME) -1 else t.time
@@ -267,7 +267,11 @@ object GarminBridge {
             }
             rows.sortedWith(compareBy({ it.first }, { it.second })).take(MAX_PER_DAY).forEach { items.add(it.third) }
         }
-        return hashMapOf("i" to items)
+        val week = java.util.Calendar.getInstance().apply {
+            firstDayOfWeek = java.util.Calendar.MONDAY
+            minimalDaysInFirstWeek = 4
+        }.get(java.util.Calendar.WEEK_OF_YEAR)
+        return hashMapOf("i" to items, "w" to week)
     }
 
     private fun row(offset: Int, kind: Int, start: Int, end: Int, title: String, id: String, place: String, late: Int): List<Any> =

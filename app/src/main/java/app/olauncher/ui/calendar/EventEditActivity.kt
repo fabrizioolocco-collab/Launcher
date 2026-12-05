@@ -35,6 +35,7 @@ import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.showMenuDialog
+import app.olauncher.helper.showMultiSelectDialog
 import app.olauncher.helper.showToast
 import app.olauncher.ui.UiKit
 import java.text.SimpleDateFormat
@@ -152,7 +153,7 @@ class EventEditActivity : AppCompatActivity() {
         if (calendars.none { it.id == calendarId }) {
             // The one in use (with the most events around today), else the account's own (named like
             // the account), else the first
-            val shown = calendars.filter { it.visible }.ifEmpty { calendars }
+            val shown = offered().filter { it.visible }.ifEmpty { offered() }
             calendarId = CalendarEvents.busiestCalendar(this, shown.map { it.id }.toSet())
                 ?: (shown.firstOrNull { it.name.equals(it.account, ignoreCase = true) } ?: shown.firstOrNull())?.id ?: -1L
         }
@@ -489,6 +490,35 @@ class EventEditActivity : AppCompatActivity() {
         ))
     }
 
+    /** The calendars left out of the choice (by id), as chosen from the list itself. */
+    private fun hidden(): Set<Long> =
+        prefs.getStringSet(PREF_HIDDEN, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    /** The calendars to choose from: all but the ones left out (all of them, if none would be left). */
+    private fun offered(): List<CalendarEvents.CalendarInfo> {
+        val hidden = hidden()
+        return calendars.filter { it.id !in hidden }.ifEmpty { calendars }
+    }
+
+    /** Which calendars the choice offers: the ones unchecked are no longer listed. */
+    private fun chooseOffered() {
+        val hidden = hidden()
+        val labels = calendars.map { "${it.name} (${it.account})" }
+        val checked = calendars.indices.filter { calendars[it].id !in hidden }.toSet()
+        showMultiSelectDialog(getString(R.string.ml_ev_calendars_shown), labels, checked, getString(R.string.ml_done)) { selected ->
+            // None checked: all of them again
+            val out = if (selected.isEmpty()) emptySet() else calendars.indices.filter { it !in selected }.map { calendars[it].id.toString() }.toSet()
+            prefs.edit().putStringSet(PREF_HIDDEN, out).apply()
+            // The one in use was left out: the usual choice among the others
+            if (offered().none { it.id == calendarId }) {
+                calendarId = -1L
+                loadCalendars()
+                render()
+            }
+            pickCalendar()
+        }
+    }
+
     private fun pickCalendar() {
         if (calendars.isEmpty()) {
             if (!CalendarEvents.hasPermission(this) || !CalendarEvents.canWrite(this)) askPermission()
@@ -496,14 +526,18 @@ class EventEditActivity : AppCompatActivity() {
             return
         }
         var account: String? = null
-        showMenuDialog(getString(R.string.ml_ev_calendar), calendars.map { c ->
+        val entries = offered().map { c ->
             val section = c.account.takeIf { it != account }
             account = c.account
             MenuEntry(c.name, section = section, icon = mark(c.id == calendarId), dot = c.color or 0xFF000000.toInt()) {
                 calendarId = c.id
                 render()
             }
-        })
+        }
+        val more = if (calendars.size < 2) emptyList() else listOf(
+            MenuEntry(getString(R.string.ml_ev_calendars_shown), section = "", value = "${offered().size}/${calendars.size}") { chooseOffered() }
+        )
+        showMenuDialog(getString(R.string.ml_ev_calendar), entries + more)
     }
 
     private fun pickAlert() {
@@ -575,6 +609,7 @@ class EventEditActivity : AppCompatActivity() {
         // "calendar" was the first choice made without looking at which one is in use
         private const val PREF_CALENDAR = "calendar2"
         private const val PREF_ALERT = "alert"
+        private const val PREF_HIDDEN = "hidden_calendars"
         private const val REQUEST_CALENDAR = 7130
         private val REPEAT_NAMES = listOf(
             R.string.ml_todo_repeat_never, R.string.ml_todo_repeat_daily, R.string.ml_todo_repeat_weekly,

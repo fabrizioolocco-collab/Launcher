@@ -1403,6 +1403,7 @@
     <string name="ml_ev_repeat_2weeks">Ogni 2 settimane</string>
     <string name="ml_ev_calendar">Calendario</string>
     <string name="ml_ev_no_calendar">Nessun calendario a cui aggiungere eventi</string>
+    <string name="ml_ev_calendars_shown">Calendari mostrati qui</string>
     <string name="ml_ev_alert">Avviso</string>
     <string name="ml_ev_alert_at_time">All\'ora dell\'evento</string>
     <string name="ml_ev_alert_minutes">%1$d minuti prima</string>

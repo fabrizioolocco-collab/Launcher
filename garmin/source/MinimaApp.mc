@@ -19,6 +19,8 @@ class MinimaApp extends Application.AppBase {
     // Rows from the phone: [day offset, kind (0 event, 1 todo, 2 todo done), start minute or -1,
     // end minute or -1, title, todo id, place, days late]
     var items = [];
+    // The week's number, as the phone counts it (0: not known)
+    var week = 0;
     // The phone answered since the app opened (else the rows are the ones kept from before)
     var fresh = false;
     // The last request to the phone: 0 not sent yet, 1 on its way, 2 delivered, 3 failed
@@ -39,6 +41,8 @@ class MinimaApp extends Application.AppBase {
             var saved = Storage.getValue("i");
             if (saved != null) {
                 items = saved;
+                var w = Storage.getValue("w");
+                week = w != null ? w : 0;
                 return true;
             }
         }
@@ -48,6 +52,9 @@ class MinimaApp extends Application.AppBase {
     function take(data) {
         if (data instanceof Lang.Dictionary && data["i"] != null) {
             items = data["i"];
+            if (data["w"] != null) {
+                week = data["w"];
+            }
             fresh = true;
             keep();
             WatchUi.requestUpdate();
@@ -65,6 +72,7 @@ class MinimaApp extends Application.AppBase {
 
     function keep() {
         Storage.setValue("i", items);
+        Storage.setValue("w", week);
         Storage.setValue("t", Time.today().value());
     }
 
@@ -119,8 +127,9 @@ class PhoneService extends System.ServiceDelegate {
     }
 }
 
-// In the watch's list of glances: what comes next (the event going on or the next one, or the todo
-// with a time), and under it how many todos are left, with those of the days before.
+// In the watch's list of glances: the next event of the day (or todo with a time) and under it how
+// long until it starts; with none to come, the event going on and until when. Then how many todos
+// are left, with those of the days before.
 (:glance)
 class MinimaGlance extends WatchUi.GlanceView {
 
@@ -144,6 +153,7 @@ class MinimaGlance extends WatchUi.GlanceView {
         var clock = System.getClockTime();
         var now = clock.hour * 60 + clock.min;
         var next = null;
+        var going = null;
         var todos = 0;
         var late = 0;
         for (var i = 0; i < items.size(); i++) {
@@ -151,29 +161,44 @@ class MinimaGlance extends WatchUi.GlanceView {
             if (it[0] != 0) {
                 continue;
             }
+            var isLate = it.size() > 7 && it[7] > 0;
             if (it[1] == 1) {
                 todos++;
-                if (it.size() > 7 && it[7] > 0) {
+                if (isLate) {
                     late++;
                 }
             }
-            // The first with a time that isn't over: an event still on or to come, a todo not done
-            if (next == null && it[2] >= 0) {
-                if ((it[1] == 0 && (it[3] > now || it[2] >= now)) || it[1] == 1) {
-                    next = it;
-                }
+            if (it[2] < 0 || it[1] == 2 || isLate) {
+                continue;
+            }
+            // The first still to start; else the event that is on
+            if (next == null && it[2] > now) {
+                next = it;
+            } else if (going == null && it[1] == 0 && it[2] <= now && it[3] > now) {
+                going = it;
             }
         }
         var line1 = WatchUi.loadResource(Rez.Strings.Nothing);
-        if (next != null) {
-            line1 = (next[2] / 60).format("%d") + ":" + (next[2] % 60).format("%02d") + " " + next[4];
-        }
         var line2 = "";
-        if (todos > 0) {
-            line2 = todos.format("%d") + " ToDo";
-            if (late > 0) {
-                line2 = line2 + ", " + late.format("%d") + " " + WatchUi.loadResource(Rez.Strings.Late);
+        if (next != null) {
+            line1 = hm(next[2]) + " " + next[4];
+            var left = next[2] - now;
+            line2 = WatchUi.loadResource(Rez.Strings.In) + " ";
+            if (left < 60) {
+                line2 = line2 + left.format("%d") + " min";
+            } else {
+                line2 = line2 + (left / 60).format("%d") + "h" + (left % 60).format("%02d");
             }
+        } else if (going != null) {
+            line1 = going[4];
+            line2 = WatchUi.loadResource(Rez.Strings.Until) + " " + hm(going[3]);
+        }
+        if (todos > 0) {
+            var count = todos.format("%d") + " ToDo";
+            if (late > 0 && line2.length() == 0) {
+                count = count + ", " + late.format("%d") + " " + WatchUi.loadResource(Rez.Strings.Late);
+            }
+            line2 = line2.length() == 0 ? count : line2 + ", " + count;
         }
         if (line2.length() == 0) {
             dc.drawText(0, h / 2 - fh / 2, font, line1, Graphics.TEXT_JUSTIFY_LEFT);
@@ -182,6 +207,11 @@ class MinimaGlance extends WatchUi.GlanceView {
             dc.drawText(0, h / 2, font, line2, Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
+}
+
+(:glance)
+function hm(min) {
+    return (min / 60).format("%d") + ":" + (min % 60).format("%02d");
 }
 
 // A message that doesn't get through is asked again by the next refresh.

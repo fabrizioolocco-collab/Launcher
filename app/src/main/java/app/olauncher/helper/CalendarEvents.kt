@@ -27,6 +27,7 @@ object CalendarEvents {
         val calendarId: Long,
         val startDay: Int,
         val endDay: Int,
+        val location: String = "",
     )
 
     private const val DAY_MS = 86_400_000L
@@ -106,6 +107,7 @@ object CalendarEvents {
                     CalendarContract.Instances.END_DAY,
                     CalendarContract.Instances.SELF_ATTENDEE_STATUS,
                     CalendarContract.Instances.CALENDAR_ID,
+                    CalendarContract.Instances.EVENT_LOCATION,
                 ),
                 selection.toString(), null, null
             )?.use { c ->
@@ -126,6 +128,7 @@ object CalendarEvents {
                         startDay = c.getInt(6),
                         // A timed event ending at midnight doesn't show on the next day
                         endDay = if (allDay) c.getInt(7) else julianDay(if (end > begin) end - 1 else end),
+                        location = c.getString(10).orEmpty(),
                     )
                 }
             }

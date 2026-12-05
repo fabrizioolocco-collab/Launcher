@@ -11,7 +11,8 @@ using Toybox.Time.Gregorian;
 
 // The list: events with their time, todos with a box (ticked with the start key), the event going
 // on with a bar of how far it is, the days after under their name. The text of the selected row
-// scrolls when it doesn't fit. The small round window is left empty, and the rows keep clear of it.
+// scrolls when it doesn't fit. The small round window has the week's number, and the rows keep
+// clear of it. The start key on an event shows it whole: when, how long, its title and its place.
 class TodayView extends WatchUi.View {
 
     // Selected row and first row shown (indexes in rows)
@@ -140,10 +141,6 @@ class TodayView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    function hm(min) {
-        return (min / 60).format("%d") + ":" + (min % 60).format("%02d");
-    }
-
     function dayName(g) {
         if (g == 1) {
             return sTomorrow;
@@ -218,6 +215,13 @@ class TodayView extends WatchUi.View {
                 dc.drawText(hb[0] + 2, hy, small, heads[i], Graphics.TEXT_JUSTIFY_LEFT);
                 dc.clearClip();
             }
+        }
+
+        // The week's number in the small window
+        if (box != null && app.week > 0) {
+            var wk = "wk" + app.week.format("%d");
+            var wf = dc.getTextWidthInPixels(wk, font) <= box[2] - 12 ? font : small;
+            dc.drawText(box[0] + box[2] / 2, box[1] + box[3] / 2, wf, wk, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         if (detail && rows.size() > 0 && rows[sel][0] == 0) {
@@ -331,15 +335,28 @@ class TodayView extends WatchUi.View {
         if (it[2] >= 0) {
             when = hm(it[2]);
             if (it[3] > it[2]) {
-                when = when + " - " + hm(it[3]);
+                // Until when and how long: "9:00-10:30 1h30"
+                var len = it[3] - it[2];
+                var dur = len < 60 ? len.format("%d") + "m" : (len / 60).format("%d") + "h" + (len % 60 > 0 ? (len % 60).format("%02d") : "");
+                when = when + "-" + hm(it[3]) + " " + dur;
             }
         }
         var b = bounds(w, y, rowH, sub);
+        dc.setClip(b[0], y, b[1] - b[0], rowH);
         dc.drawText(b[0] + 2, y, font, when, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.clearClip();
         dc.drawLine(b[0], y + rowH - 1, b[1], y + rowH - 1);
-        y = drawWrapped(dc, it[4], font, y + rowH + 1, rowH, sub, w, 4);
-        if (it.size() > 6 && it[6].length() > 0) {
-            drawWrapped(dc, it[6], font, y + 2, rowH, sub, w, 2);
+        var place = it.size() > 6 ? it[6] : "";
+        var h = dc.getHeight();
+        // As many lines as fit under the time; the place keeps up to two of them
+        var lines = (h - 4 - (y + rowH + 1)) / rowH;
+        var forPlace = place.length() > 0 ? (lines > 4 ? 2 : 1) : 0;
+        var forTitle = lines - forPlace > 1 ? lines - forPlace : 1;
+        y = drawWrapped(dc, it[4], font, y + rowH + 1, rowH, sub, w, forTitle);
+        if (forPlace > 0) {
+            var pb = bounds(w, y + 1, 1, sub);
+            dc.drawLine(pb[0] + 2, y + 1, pb[0] + 14, y + 1);
+            drawWrapped(dc, place, font, y + 2, rowH, sub, w, forPlace);
         }
     }
 
