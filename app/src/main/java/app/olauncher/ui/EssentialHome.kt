@@ -260,6 +260,13 @@ class EssentialHome(
                     marginStart = 16.dpToPx()
                     marginEnd = 16.dpToPx()
                 })
+                // A long press opens its settings (on home the widgets' controller does it; here it can't move)
+                it.touch.listener = object : app.olauncher.ui.widgets.GridItemListener {
+                    override fun onLongPress(view: View) {}
+                    override fun onDrag(view: View, dx: Float, dy: Float, rawY: Float) {}
+                    override fun onDrop(view: View, dx: Float, dy: Float) {}
+                    override fun onMenu(view: View) = app.olauncher.ui.widgets.CalendarWidgetSettings.show(activity, it, scope)
+                }
                 calendar = it
             }
         }
