@@ -774,7 +774,7 @@ class CalendarWidgetView(
         prevButton.isVisible = config.showArrows
         nextButton.isVisible = config.showArrows
         styleText(clockText, CalendarText.CLOCK)
-        clockText.isVisible = config.showClock
+        clockText.isVisible = config.showClock && !hideClock
         styleText(weekText, CalendarText.WEEK)
         if (config.text(CalendarText.WEEK).color == 0) weekText.alpha = 0.6f else weekText.alpha = 1f
         weekText.isVisible = config.showWeek
@@ -1309,7 +1309,15 @@ class CalendarWidgetView(
     }
 
     /** The clock app (alarms), else nothing. */
-    private fun openClock() {
+    /** A bigger clock is shown just above (the simplified view): not the header's too. */
+    var hideClock = false
+        set(value) {
+            if (field == value) return
+            field = value
+            applyConfig()
+        }
+
+    fun openClock() {
         try {
             activity.startActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
         } catch (e: Exception) {

@@ -47,6 +47,9 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
     /** A tap on a tag or on the appointment (essential home opens the calendar under them). */
     var onTap: (() -> Unit)? = null
 
+    /** A tap on the big clock (the phone's alarms). */
+    var onClockTap: (() -> Unit)? = null
+
     /** Only the clock: the calendar stays open under it and already shows the date, battery, weather and appointments. */
     var compact = false
         set(value) {
@@ -117,6 +120,7 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
 
     init {
         view.addView(clock, wrap())
+        clock.setOnClickListener { onClockTap?.invoke() }
         view.addView(date, wrap(top = 8))
         listOf(battery, alarm, weather).forEach { tags.addView(it.first, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             marginStart = 4.dpToPx(); marginEnd = 4.dpToPx()

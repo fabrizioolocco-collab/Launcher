@@ -168,6 +168,14 @@ class EssentialHome(
     init {
         layer.addView(face.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         face.onTap = { if (calendarOpen) closeCalendar(animate = true) else openCalendar() }
+        face.onClockTap = {
+            try {
+                context.startActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
         layer.addView(allButton, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, BUTTON_DP.dpToPx()).apply {
             marginStart = 16.dpToPx()
             marginEnd = 16.dpToPx()
@@ -281,6 +289,7 @@ class EssentialHome(
         }
         calendarOpen = true
         face.compact = alwaysOpen()
+        view.hideClock = face.compact
         view.visibility = View.VISIBLE
         view.animate().cancel()
         view.alpha = if (animate) 0f else 1f
