@@ -408,6 +408,11 @@ class CalendarWidgetView(
         weatherHour = System.currentTimeMillis() / 3_600_000L
         weatherRow.removeAllViews()
         val battery = config.showBattery && batteryLevel >= 0
+        // Week grid: the weather of its seven days, each above its column
+        if (config.weekView && config.showWeather && (WeatherRepository.hasPermission(activity) || WeatherRepository.cached(activity) != null)) {
+            showWeekWeather()
+            return
+        }
         weatherRow.isVisible = config.showWeather || battery
         if (battery) addBatteryCell()
         if (!config.showWeather) return
@@ -465,6 +470,48 @@ class CalendarWidgetView(
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         if (hours.isEmpty() && !battery) weatherRow.isVisible = false
+    }
+
+    /**
+     * The days of the week grid: icon and highest / lowest temperature, lined up with the grid's columns (after its
+     * hours' gutter); the days the forecast doesn't reach stay empty. A tap opens the Weather app on that day.
+     */
+    private fun showWeekWeather() {
+        val days = WeatherRepository.cached(activity)?.days.orEmpty()
+        val monday = rangeStart()
+        val today = CalendarEvents.julianDay(System.currentTimeMillis())
+        weatherRow.addView(View(activity), LinearLayout.LayoutParams(WeekGridView.GUTTER_DP.dpToPx(), 1))
+        var any = false
+        for (i in 0 until 7) {
+            val day = monday + i
+            val d = days.firstOrNull { CalendarEvents.julianDay(it.time) == day }
+            val cell = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, 4.dpToPx(), 0, 4.dpToPx())
+            }
+            if (d != null) {
+                any = true
+                val current = day == today
+                cell.setOnClickListener { app.olauncher.ui.weather.WeatherActivity.open(activity, d.time + 12 * 3_600_000L) }
+                cell.addView(ImageView(activity).apply { setImageResource(WeatherIcons.icon(d.code, true)) },
+                    LinearLayout.LayoutParams(22.dpToPx(), 22.dpToPx()).apply { bottomMargin = 4.dpToPx() })
+                cell.addView(text(CalendarText.TIME, if (current) Typeface.BOLD else Typeface.NORMAL).apply {
+                    text = activity.getString(R.string.ml_w_degrees, Math.round(d.max))
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                cell.addView(text(CalendarText.STATUS).apply {
+                    text = activity.getString(R.string.ml_w_degrees, Math.round(d.min))
+                    textSize = 11f
+                    alpha = 0.6f
+                    typeface = Typeface.DEFAULT
+                    gravity = Gravity.CENTER
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            weatherRow.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        weatherRow.isVisible = any
     }
 
     /** Hours of weather that fit the row: [HOUR_MIN_DP] each, between [WEATHER_HOURS] and [MAX_WEATHER_HOURS]. */

@@ -67,7 +67,7 @@ class WeekGridView(context: Context) : View(context) {
     private val rect = RectF()
 
     // Layout, worked out in onMeasure
-    private val gutter get() = dp(20f)
+    private val gutter get() = dp(GUTTER_DP.toFloat())
     private val headerH get() = dp(34f)
     private var bandH = 0f
     private var firstHour = 8
@@ -341,6 +341,8 @@ class WeekGridView(context: Context) : View(context) {
     }
 
     companion object {
+        /** Room of the hours on the left of the columns (the weather row lines up its days after it). */
+        const val GUTTER_DP = 20
         private const val BASE_HOUR_DP = 22f
         private const val DEFAULT_FIRST = 8
         private const val DEFAULT_LAST = 20
