@@ -137,8 +137,8 @@ class CalendarWidgetView(
         setOnClickListener { openClock() }
     }
     /** One tap: a new event on the day shown, a new todo, and the menu with the rest and the settings. */
-    private val eventButton = iconButton(R.drawable.ic_m_event, R.string.ml_cal_new_event) { CalendarEvents.addEvent(activity, firstDay()) }
-    private val todoButton = iconButton(R.drawable.ic_m_todo, R.string.ml_cal_new_todo) {
+    private val eventButton = iconButton(R.drawable.ic_cal_new_event, R.string.ml_cal_new_event) { CalendarEvents.addEvent(activity, firstDay()) }
+    private val todoButton = iconButton(R.drawable.ic_cal_new_todo, R.string.ml_cal_new_todo) {
         TodoEditActivity.create(activity, maxOf(firstDay(), CalendarEvents.julianDay(System.currentTimeMillis())))
     }
     private val menuButton = iconButton(R.drawable.ic_m_settings, R.string.ml_cal_menu) { showMenu(it) }
