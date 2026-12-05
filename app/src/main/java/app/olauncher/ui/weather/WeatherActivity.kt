@@ -312,6 +312,7 @@ class WeatherActivity : AppCompatActivity() {
         bar.title.text = place?.name ?: f?.place?.takeIf { it.isNotBlank() } ?: getString(R.string.ml_w_my_position)
         UiKit.setSubtitle(bar, f?.let {
             getString(R.string.ml_w_updated, updatedLabel(it.fetched)) + " · " + getString(R.string.ml_w_source) +
+                    (if (it.localModel) " + ItaliaMeteo" else "") +
                     // Why it is old, when the last download failed
                     (error?.let { e -> " · $e" } ?: "")
         } ?: error)

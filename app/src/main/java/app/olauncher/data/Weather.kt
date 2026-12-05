@@ -78,7 +78,14 @@ data class WeatherCity(
     }
 }
 
-class Forecast(val fetched: Long, val place: String, val hours: List<WeatherHour>, val days: List<WeatherDay>) {
+class Forecast(
+    val fetched: Long,
+    val place: String,
+    val hours: List<WeatherHour>,
+    val days: List<WeatherDay>,
+    /** The first days come from the Italian high-resolution model (see WeatherRepository.withLocalModel). */
+    val localModel: Boolean = false,
+) {
     /** The hours from the current one on. */
     fun upcoming(now: Long = System.currentTimeMillis()): List<WeatherHour> = hours.filter { it.time + 3_600_000L > now }
 }
@@ -95,6 +102,9 @@ object WeatherRepository {
 
     /** After a download that failed, the next one by itself waits this long. */
     private const val RETRY = 5 * 60_000L
+
+    /** Open-Meteo's name of the Italian national high-resolution model, laid over the first days (see withLocalModel). */
+    private const val LOCAL_MODEL = "italia_meteo_arpae_icon_2i"
 
     @Volatile
     private var memory: Forecast? = null
@@ -143,8 +153,7 @@ object WeatherRepository {
         return withContext(Dispatchers.IO) {
             try {
                 val url = forecastUrl(position.first, position.second)
-                val body = httpGet(ctx, url)
-                val json = JSONObject(body)
+                val json = withLocalModel(ctx, url, JSONObject(httpGet(ctx, url)))
                 json.put("fetched", System.currentTimeMillis())
                 json.put("place", placeName(ctx, position) ?: "")
                 File(ctx.filesDir, FILE).writeText(json.toString())
@@ -220,7 +229,8 @@ object WeatherRepository {
         if (!force && kept != null && kept.fetched > System.currentTimeMillis() - MAX_AGE) return kept
         return withContext(Dispatchers.IO) {
             try {
-                val json = JSONObject(httpGet(ctx, forecastUrl(city.lat, city.lon, city.elevation)))
+                val url = forecastUrl(city.lat, city.lon, city.elevation)
+                val json = withLocalModel(ctx, url, JSONObject(httpGet(ctx, url)))
                 json.put("fetched", System.currentTimeMillis())
                 json.put("place", city.name)
                 parse(json).also {
@@ -266,6 +276,56 @@ object WeatherRepository {
     }
 
     fun isFavorite(context: Context, city: WeatherCity) = favoriteCities(context).any { it.key == city.key }
+
+    /**
+     * The days the Italian high-resolution model (ItaliaMeteo-ARPAE ICON-2I, 2.2 km, the national service's) reaches
+     * take its values over the global blend's: in valleys and on mountains it is much closer to the real weather. Its
+     * hours and values missing (beyond its ~3 days, outside Italy, a variable it lacks) stay the blend's; when the
+     * request fails the blend stays as it is.
+     */
+    private fun withLocalModel(ctx: Context, url: String, base: JSONObject): JSONObject {
+        val local = try {
+            JSONObject(httpGet(ctx, "$url&models=$LOCAL_MODEL"))
+        } catch (e: Exception) {
+            return base
+        }
+        var used = false
+        // A day takes the local model's highest / lowest only when the model covers all its hours
+        val fullDays = HashSet<Long>()
+        run {
+            val lh = local.optJSONObject("hourly") ?: return@run
+            val times = lh.optJSONArray("time") ?: return@run
+            val temps = lh.optJSONArray("temperature_2m") ?: return@run
+            val days = local.optJSONObject("daily")?.optJSONArray("time") ?: return@run
+            for (d in 0 until days.length()) {
+                val start = days.optLong(d)
+                val hours = (0 until minOf(times.length(), temps.length())).count { times.optLong(it) in start until start + 86_400L && !temps.isNull(it) }
+                if (hours >= 24) fullDays += start
+            }
+        }
+        for (section in listOf("hourly", "daily")) {
+            val b = base.optJSONObject(section) ?: continue
+            val l = local.optJSONObject(section) ?: continue
+            val bTimes = b.optJSONArray("time") ?: continue
+            val lTimes = l.optJSONArray("time") ?: continue
+            val index = HashMap<Long, Int>()
+            for (i in 0 until bTimes.length()) index[bTimes.optLong(i)] = i
+            for (key in l.keys()) {
+                if (key == "time") continue
+                val from = l.optJSONArray(key) ?: continue
+                val to = b.optJSONArray(key) ?: continue
+                for (j in 0 until minOf(from.length(), lTimes.length())) {
+                    if (from.isNull(j)) continue
+                    if (section == "daily" && lTimes.optLong(j) !in fullDays) continue
+                    val i = index[lTimes.optLong(j)] ?: continue
+                    to.put(i, from.get(j))
+                    used = true
+                }
+            }
+        }
+        if (used) base.put("localModel", true)
+        return base
+    }
 
     /** [elevation] in metres when known (a place searched by name), so the temperatures are those of the place's height. */
     private fun forecastUrl(lat: Double, lon: Double, elevation: Double = Double.NaN) =
@@ -404,7 +464,7 @@ object WeatherRepository {
                 uv = df("uv_index_max", i),
             )
         }
-        return Forecast(o.optLong("fetched"), o.optString("place"), hours, days)
+        return Forecast(o.optLong("fetched"), o.optString("place"), hours, days, o.optBoolean("localModel"))
     }
 }
 
