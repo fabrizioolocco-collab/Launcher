@@ -282,7 +282,8 @@ class EssentialHome(
                     override fun onLongPress(view: View) {}
                     override fun onDrag(view: View, dx: Float, dy: Float, rawY: Float) {}
                     override fun onDrop(view: View, dx: Float, dy: Float) {}
-                    override fun onMenu(view: View) = app.olauncher.ui.widgets.CalendarWidgetSettings.show(activity, it, scope)
+                    // The settings are on the header's gear: the long press adds to the day it was on
+                    override fun onMenu(view: View) = it.showQuickAdd(it.touch.downX, it.touch.downY)
                 }
                 calendar = it
             }

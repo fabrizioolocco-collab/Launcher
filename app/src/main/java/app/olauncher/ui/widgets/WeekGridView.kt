@@ -340,6 +340,12 @@ class WeekGridView(context: Context) : View(context) {
         }
     })
 
+    /** The day (julian) of the column at [x] (this view's own coordinates); null on the hours' gutter. */
+    fun dayAt(x: Float): Int? {
+        val i = ((x - gutter) / colW).toInt()
+        return if (x >= gutter && i in 0..6) weekStart + i else null
+    }
+
     /** A second finger came down in this gesture: a pinch, never a tap. */
     private var multiTouch = false
 

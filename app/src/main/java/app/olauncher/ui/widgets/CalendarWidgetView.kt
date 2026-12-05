@@ -45,6 +45,7 @@ import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.showDropdown
+import app.olauncher.helper.showMenuDialog
 import app.olauncher.helper.showToast
 import app.olauncher.ui.todo.TODO_LATE_COLOR
 import app.olauncher.ui.todo.TodoActivity
@@ -877,9 +878,13 @@ class CalendarWidgetView(
         }
     }
 
+    /** Each day's title in the list, for what a long press was on. */
+    private val dayTitles = mutableListOf<Pair<View, Int>>()
+
     private fun showEvents() {
         updateHeader()
         list.removeAllViews()
+        dayTitles.clear()
         if (!CalendarEvents.hasPermission(activity)) list.addView(permissionRow())
         val now = System.currentTimeMillis()
         val today = CalendarEvents.julianDay(now)
@@ -900,7 +905,9 @@ class CalendarWidgetView(
                 text = dayLabel(day)
                 setPadding(0, if (list.childCount == 0) 0 else 10.dpToPx(), 0, 4.dpToPx())
             }
-            if (day == first) list.addView(withGoalCounter(title)) else list.addView(title)
+            val titleView = if (day == first) withGoalCounter(title) else title
+            list.addView(titleView)
+            dayTitles += titleView to day
             val eventItems = dayEvents.map { e ->
                 if (e.allDay || e.startDay < day) EventItem(e, 0, 0)
                 else EventItem(e, 3, ((e.begin - CalendarEvents.dayStart(day)) / 60_000L).toInt())
@@ -1332,6 +1339,35 @@ class CalendarWidgetView(
         header.addView(weekText)
         header.addView(headerSpacer, LinearLayout.LayoutParams(0, 1, 1f))
         buttons.filter { it !in left }.forEach { header.addView(it) }
+    }
+
+    /** The day under a point of the screen: a column of the week grid, the day of the list it is in, else the day shown. */
+    fun dayAt(rawX: Float, rawY: Float): Int {
+        val pos = IntArray(2)
+        if (config.weekView && weekGrid.isAttachedToWindow) {
+            weekGrid.getLocationOnScreen(pos)
+            if (rawY >= pos[1]) weekGrid.dayAt(rawX - pos[0])?.let { return it }
+            return firstDay()
+        }
+        var found = firstDay()
+        for ((view, day) in dayTitles) {
+            if (!view.isAttachedToWindow) continue
+            view.getLocationOnScreen(pos)
+            if (pos[1] <= rawY) found = day else break
+        }
+        return found
+    }
+
+    /** New event or new ToDo on the day under the long press (the simplified view, where the widget doesn't move). */
+    fun showQuickAdd(rawX: Float, rawY: Float) {
+        val day = dayAt(rawX, rawY)
+        val today = CalendarEvents.julianDay(System.currentTimeMillis())
+        activity.showMenuDialog(dayLabel(day), listOf(
+            MenuEntry(activity.getString(R.string.ml_cal_new_event), icon = R.drawable.ic_cal_new_event) { CalendarEvents.addEvent(activity, day) },
+            MenuEntry(activity.getString(R.string.ml_cal_new_todo), icon = R.drawable.ic_cal_new_todo) {
+                TodoEditActivity.create(activity, maxOf(day, today))
+            },
+        ))
     }
 
     fun openClock() {

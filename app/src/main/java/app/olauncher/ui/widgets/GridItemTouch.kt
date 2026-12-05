@@ -32,6 +32,9 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
     private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
     private var downRawX = 0f
     private var downRawY = 0f
+    /** Where the last gesture began on the screen (e.g. what a long press was on). */
+    val downX get() = downRawX
+    val downY get() = downRawY
     private var moved = false
     /** True from the long press until the finger is lifted: the gesture belongs to move / menu. */
     var longPressed = false
