@@ -1,0 +1,403 @@
+import Toybox.Application;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
+import Toybox.Time;
+import Toybox.Timer;
+import Toybox.WatchUi;
+
+using Toybox.Time.Gregorian;
+
+// The list: events with their time, todos with a box (ticked with the start key), the event going
+// on with a bar of how far it is, the days after under their name. The text of the selected row
+// scrolls when it doesn't fit. The small round window shows how many of today's todos are done.
+class TodayView extends WatchUi.View {
+
+    // Selected row and first row shown (indexes in rows)
+    var sel = 0;
+    var top = 0;
+    // [0, index in the items] for an item, [1, day offset] for a day's name
+    var rows = [];
+    // The selected event shown whole (time, title, place)
+    var detail = false;
+    var tick = 0;
+    var timer = null;
+    // The selected row's text is wider than its room: redrawn at every tick
+    var scrolls = false;
+
+    var sTomorrow;
+    var sWaiting;
+    var sNothing;
+    var sAllDay;
+
+    function initialize() {
+        View.initialize();
+        sTomorrow = WatchUi.loadResource(Rez.Strings.Tomorrow);
+        sWaiting = WatchUi.loadResource(Rez.Strings.Waiting);
+        sNothing = WatchUi.loadResource(Rez.Strings.Nothing);
+        sAllDay = WatchUi.loadResource(Rez.Strings.AllDay);
+    }
+
+    function onShow() {
+        timer = new Timer.Timer();
+        timer.start(method(:onTick), 250, true);
+    }
+
+    function onHide() {
+        if (timer != null) {
+            timer.stop();
+            timer = null;
+        }
+    }
+
+    function onTick() {
+        tick++;
+        // The clock and the progress bar every half minute; the list from the phone every five
+        if (scrolls || tick % 120 == 0) {
+            WatchUi.requestUpdate();
+        }
+        if (tick % 1200 == 0) {
+            Application.getApp().requestData();
+        }
+    }
+
+    function build() {
+        var items = Application.getApp().items;
+        rows = [];
+        var g = 0;
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i];
+            if (it[0] != g) {
+                g = it[0];
+                rows.add([1, g]);
+            }
+            rows.add([0, i]);
+        }
+        if (sel >= rows.size()) {
+            sel = rows.size() - 1;
+        }
+        if (sel < 0) {
+            sel = 0;
+        }
+        // Never on a day's name
+        if (rows.size() > 0 && rows[sel][0] == 1) {
+            if (sel + 1 < rows.size()) {
+                sel++;
+            } else if (sel > 0) {
+                sel--;
+            }
+        }
+    }
+
+    function move(d) {
+        if (detail) {
+            return;
+        }
+        var n = rows.size();
+        var i = sel + d;
+        while (i >= 0 && i < n && rows[i][0] == 1) {
+            i += d;
+        }
+        if (i >= 0 && i < n) {
+            sel = i;
+            tick = 0;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    // The start key: a todo is done (here at once, on the phone as soon as it hears), an event opens
+    function select() {
+        var app = Application.getApp();
+        if (rows.size() == 0) {
+            app.requestData();
+            return;
+        }
+        var row = rows[sel];
+        if (row[0] != 0) {
+            return;
+        }
+        var it = app.items[row[1]];
+        if (it[1] == 1) {
+            it[1] = 2;
+            app.keep();
+            app.done(it[5]);
+        } else if (it[1] == 0) {
+            detail = !detail;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function hm(min) {
+        return (min / 60).format("%d") + ":" + (min % 60).format("%02d");
+    }
+
+    function dayName(g) {
+        if (g == 1) {
+            return sTomorrow;
+        }
+        var info = Gregorian.info(Time.now().add(new Time.Duration(g * 86400)), Time.FORMAT_MEDIUM);
+        return info.day_of_week + " " + info.day;
+    }
+
+    // Left and right of a row h tall at y: inside the round screen, clear of the small window
+    function bounds(w, y, h, sub) {
+        var r = w / 2.0;
+        var a = (y - r).abs();
+        var c = (y + h - r).abs();
+        var dy = a > c ? a : c;
+        var half = 0;
+        if (dy < r) {
+            half = Math.sqrt(r * r - dy * dy);
+        }
+        var left = (r - half).toNumber() + 3;
+        var right = (r + half).toNumber() - 3;
+        if (sub != null && y < sub.y + sub.height + 1 && right > sub.x - 3) {
+            right = sub.x - 3;
+        }
+        return [left, right];
+    }
+
+    function onUpdate(dc) {
+        build();
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
+        var app = Application.getApp();
+        var items = app.items;
+        var sub = null;
+        if (WatchUi has :getSubscreen) {
+            sub = WatchUi.getSubscreen();
+        }
+        var clock = System.getClockTime();
+        var nowMin = clock.hour * 60 + clock.min;
+        var font = Graphics.FONT_TINY;
+        var small = Graphics.FONT_XTINY;
+        var fh = dc.getFontHeight(font);
+        var sh = dc.getFontHeight(small);
+        var rowH = fh + 3;
+        scrolls = false;
+
+        drawSub(dc, sub, items, small, sh);
+
+        // Day and time
+        var headY = 18;
+        var hb = bounds(w, headY, sh, sub);
+        var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(hb[0] + 2, headY, small, info.day_of_week + " " + info.day + " " + hm(nowMin), Graphics.TEXT_JUSTIFY_LEFT);
+        var y0 = headY + sh + 2;
+
+        if (detail && rows.size() > 0 && rows[sel][0] == 0) {
+            drawDetail(dc, items[rows[sel][1]], w, y0, font, rowH, sub);
+            return;
+        }
+        detail = false;
+
+        if (rows.size() == 0) {
+            dc.drawText(w / 2, h / 2, small, app.fresh ? sNothing : sWaiting, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            return;
+        }
+
+        var visible = (h - 10 - y0) / rowH;
+        if (visible < 1) {
+            visible = 1;
+        }
+        if (sel < top) {
+            top = sel;
+        }
+        if (sel >= top + visible) {
+            top = sel - visible + 1;
+        }
+        // The day's name above the first of its rows stays in sight
+        if (top > 0 && top == sel && rows[sel - 1][0] == 1) {
+            top = sel - 1;
+        }
+        if (top < 0) {
+            top = 0;
+        }
+        var timeW = dc.getTextWidthInPixels("00:00", font);
+
+        for (var r = 0; r < visible && top + r < rows.size(); r++) {
+            var y = y0 + r * rowH;
+            var b = bounds(w, y, rowH, sub);
+            var row = rows[top + r];
+            if (row[0] == 1) {
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.drawText((b[0] + b[1]) / 2, y + 1, small, dayName(row[1]), Graphics.TEXT_JUSTIFY_CENTER);
+                dc.drawLine(b[0], y + rowH - 1, b[1], y + rowH - 1);
+                continue;
+            }
+            var it = items[row[1]];
+            var selected = (top + r == sel);
+            if (selected) {
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
+                dc.fillRectangle(b[0], y, b[1] - b[0], rowH);
+            }
+            dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            var x = b[0] + 2;
+            if (it[2] >= 0) {
+                dc.drawText(x, y, font, hm(it[2]), Graphics.TEXT_JUSTIFY_LEFT);
+                x += timeW + 4;
+            }
+            if (it[1] != 0) {
+                var by = y + (rowH - 9) / 2;
+                dc.drawRectangle(x, by, 9, 9);
+                if (it[1] == 2) {
+                    dc.fillRectangle(x + 2, by + 2, 5, 5);
+                }
+                x += 13;
+            }
+            var room = b[1] - 2 - x;
+            if (room < 4) {
+                continue;
+            }
+            var title = it[4];
+            var full = dc.getTextWidthInPixels(title, font);
+            var off = 0;
+            if (selected && full > room) {
+                // A short wait, across to the end, a short wait, again
+                scrolls = true;
+                var over = full - room;
+                var steps = over / 8 + 1;
+                var t = tick % (steps + 10);
+                off = (t - 4) * 8;
+                if (off < 0) {
+                    off = 0;
+                }
+                if (off > over) {
+                    off = over;
+                }
+            }
+            dc.setClip(x, y, room, rowH);
+            dc.drawText(x - off, y, font, title, Graphics.TEXT_JUSTIFY_LEFT);
+            dc.clearClip();
+            if (it[1] == 2) {
+                var len = full < room ? full : room;
+                dc.drawLine(x, y + rowH / 2, x + len, y + rowH / 2);
+            }
+            // An event going on: how far it is
+            if (it[1] == 0 && it[2] >= 0 && it[3] > it[2] && nowMin >= it[2] && nowMin < it[3]) {
+                dc.drawLine(x, y + rowH - 2, x + room, y + rowH - 2);
+                dc.fillRectangle(x, y + rowH - 3, room * (nowMin - it[2]) / (it[3] - it[2]), 3);
+            }
+        }
+    }
+
+    // Today's todos done out of all, in the small window
+    function drawSub(dc, sub, items, font, fh) {
+        if (sub == null) {
+            return;
+        }
+        var all = 0;
+        var done = 0;
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i];
+            if (it[0] == 0 && it[1] != 0) {
+                all++;
+                if (it[1] == 2) {
+                    done++;
+                }
+            }
+        }
+        if (all == 0) {
+            return;
+        }
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(sub.x + sub.width / 2, sub.y + sub.height / 2, font, done.format("%d") + "/" + all.format("%d"),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    function drawDetail(dc, it, w, y, font, rowH, sub) {
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        var when = sAllDay;
+        if (it[2] >= 0) {
+            when = hm(it[2]);
+            if (it[3] > it[2]) {
+                when = when + " - " + hm(it[3]);
+            }
+        }
+        var b = bounds(w, y, rowH, sub);
+        dc.drawText(b[0] + 2, y, font, when, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawLine(b[0], y + rowH - 1, b[1], y + rowH - 1);
+        y = drawWrapped(dc, it[4], font, y + rowH + 1, rowH, sub, w, 4);
+        if (it.size() > 6 && it[6].length() > 0) {
+            drawWrapped(dc, it[6], font, y + 2, rowH, sub, w, 2);
+        }
+    }
+
+    // text on up to max lines from y, each as wide as the screen is there; returns the y after them
+    function drawWrapped(dc, text, font, y, rowH, sub, w, max) {
+        var rest = text;
+        var n = 0;
+        while (rest.length() > 0 && n < max) {
+            var b = bounds(w, y, rowH, sub);
+            var room = b[1] - b[0] - 4;
+            var line = rest;
+            if (dc.getTextWidthInPixels(rest, font) > room) {
+                // Cut at the last space that fits, else where the room ends
+                var cut = 0;
+                var space = -1;
+                for (var i = 1; i <= rest.length(); i++) {
+                    if (dc.getTextWidthInPixels(rest.substring(0, i), font) > room) {
+                        break;
+                    }
+                    cut = i;
+                    if (rest.substring(i - 1, i).equals(" ")) {
+                        space = i;
+                    }
+                }
+                if (space > 0) {
+                    cut = space;
+                }
+                if (cut == 0) {
+                    cut = 1;
+                }
+                line = rest.substring(0, cut);
+                rest = rest.substring(cut, rest.length());
+            } else {
+                rest = "";
+            }
+            dc.drawText(b[0] + 2, y, font, line, Graphics.TEXT_JUSTIFY_LEFT);
+            y += rowH;
+            n++;
+        }
+        return y;
+    }
+}
+
+// Up and down move along the list, start ticks a todo or opens an event, back closes it (or the app).
+class TodayDelegate extends WatchUi.BehaviorDelegate {
+
+    var view;
+
+    function initialize(v) {
+        BehaviorDelegate.initialize();
+        view = v;
+    }
+
+    function onNextPage() {
+        view.move(1);
+        return true;
+    }
+
+    function onPreviousPage() {
+        view.move(-1);
+        return true;
+    }
+
+    function onSelect() {
+        view.select();
+        return true;
+    }
+
+    function onBack() {
+        if (view.detail) {
+            view.detail = false;
+            WatchUi.requestUpdate();
+            return true;
+        }
+        return false;
+    }
+}

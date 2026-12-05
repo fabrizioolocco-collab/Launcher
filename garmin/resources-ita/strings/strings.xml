@@ -1,4 +1,7 @@
 <strings>
     <string id="AppName">Minima</string>
-    <string id="Today">Oggi</string>
+    <string id="Tomorrow">Domani</string>
+    <string id="Waiting">In attesa del telefono</string>
+    <string id="Nothing">Niente in programma</string>
+    <string id="AllDay">Tutto il giorno</string>
 </strings>

@@ -8,5 +8,7 @@ class LauncherApp : Application() {
         super.onCreate()
         // The look chosen in the settings colours every screen of the launcher
         Skin.register(this)
+        // The Garmin watch app, when there is one, asks here for the day's events and todos
+        app.olauncher.helper.GarminBridge.start(this)
     }
 }

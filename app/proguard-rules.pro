@@ -29,3 +29,7 @@
 -keep class com.google.android.gms.internal.mlkit_vision_doc** { *; }
 -keep class com.google.mlkit.common.** { *; }
 -keep class com.google.android.gms.common.internal.safeparcel.** { *; }
+
+# Garmin Connect IQ companion SDK (parcelables and AIDL shared with Garmin Connect)
+-keep class com.garmin.** { *; }
+-dontwarn com.garmin.**

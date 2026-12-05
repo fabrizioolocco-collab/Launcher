@@ -84,6 +84,8 @@ android {
 
 dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar"])
+    // Messages to and from the Garmin watch app (through Garmin Connect)
+    implementation "com.garmin.connectiq:ciq-companion-app-sdk:2.4.0@aar"
     implementation libs.kotlin.stdlib
     implementation libs.core.ktx
     implementation libs.appcompat
