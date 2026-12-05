@@ -108,11 +108,18 @@ jobs:
           cp "$APK" "dist/MinimaLauncher-${{ steps.version.outputs.tag }}.apk"
           rm -f "$SIGNING_KEYSTORE_FILE"
 
+      # The Garmin watch app goes in the release too; the launcher's release doesn't wait on it
+      - name: Build the watch app
+        continue-on-error: true
+        run: garmin/build.sh dist/Minima-Instinct3Solar45.prg
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: MinimaLauncher ${{ steps.version.outputs.tag }}
-          files: dist/*.apk
+          files: |
+            dist/*.apk
+            dist/*.prg
           generate_release_notes: true

@@ -22,46 +22,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Connect IQ SDK
-        run: |
-          set -x
-          BASE=https://developer.garmin.com/downloads/connect-iq/sdks
-          curl -fsSL "$BASE/sdks.json" -o sdks.json
-          head -c 1200 sdks.json; echo
-          FILE=$(jq -r '[.[] | select(.linux != null)] | sort_by(.version | split(".") | map(tonumber? // 0)) | last | .linux' sdks.json)
-          echo "SDK: $FILE"
-          curl -fsSL "$BASE/$FILE" -o sdk.zip
-          mkdir -p "$HOME/ciq-sdk" && unzip -q sdk.zip -d "$HOME/ciq-sdk"
-          ls "$HOME/ciq-sdk" "$HOME/ciq-sdk/bin"
-          echo "CIQ_SDK=$HOME/ciq-sdk" >> "$GITHUB_ENV"
-
-      - name: Device files
-        run: |
-          set -x
-          mkdir -p "$HOME/.Garmin/ConnectIQ/Devices"
-          # The devices aren't in the SDK (its manager downloads them after a login): look in a public image that carries them
-          docker pull -q ghcr.io/matco/connectiq-tester:latest || true
-          DIR=$(docker run --rm --entrypoint sh ghcr.io/matco/connectiq-tester:latest -c 'find / -type d -name "instinct3solar45mm" 2>/dev/null | head -1' || true)
-          echo "device dir in image: '$DIR'"
-          docker run --rm --entrypoint sh ghcr.io/matco/connectiq-tester:latest -c 'find / -type d -iname "instinct3*" 2>/dev/null | head -20; find / -type d -name Devices 2>/dev/null | head' || true
-          if [ -n "$DIR" ]; then
-            ID=$(docker create ghcr.io/matco/connectiq-tester:latest)
-            docker cp "$ID:$DIR" "$HOME/.Garmin/ConnectIQ/Devices/"
-            PARENT=$(dirname "$(dirname "$DIR")")
-            docker cp "$ID:$PARENT/Fonts" "$HOME/.Garmin/ConnectIQ/" || true
-            docker rm "$ID"
-          fi
-          ls "$HOME/.Garmin/ConnectIQ" "$HOME/.Garmin/ConnectIQ/Devices" || true
-
       - name: Build
-        run: |
-          set -x
-          # A throwaway key: enough to prove the build (the real one will be a secret, the same for every version)
-          openssl genrsa -out key.pem 4096
-          openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out "$RUNNER_TEMP/key.der" -nocrypt
-          mkdir -p out
-          "$CIQ_SDK/bin/monkeyc" -f garmin/monkey.jungle -d instinct3solar45mm -o out/minima.prg -y "$RUNNER_TEMP/key.der" -w
-          ls -la out
+        run: garmin/build.sh out/minima.prg
 
       - uses: actions/upload-artifact@v4
         with:

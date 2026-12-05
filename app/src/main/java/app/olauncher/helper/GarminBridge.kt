@@ -162,7 +162,7 @@ object GarminBridge {
                 val time = if (d.time == NO_TIME) -1 else d.time
                 rows += Triple(if (time < 0) 3 else 2, time, row(offset, 2, time, -1, d.title, "", ""))
             }
-            rows.sortedWith(compareBy({ it.first }, { it.second })).take(MAX_PER_DAY).forEach { items += it.third }
+            rows.sortedWith(compareBy({ it.first }, { it.second })).take(MAX_PER_DAY).forEach { items.add(it.third) }
         }
         return hashMapOf("i" to items)
     }
