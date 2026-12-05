@@ -30,9 +30,16 @@ import app.olauncher.R
 import app.olauncher.data.Forecast
 import app.olauncher.data.WeatherDay
 import app.olauncher.data.WeatherIcons
+import app.olauncher.data.WeatherCity
 import app.olauncher.data.WeatherRepository
+import app.olauncher.helper.MenuEntry
+import app.olauncher.helper.showMenuDialog
+import app.olauncher.helper.showMultiSelectDialog
+import app.olauncher.helper.showTextInputDialog
+import app.olauncher.helper.showToast
 import app.olauncher.helper.dpToPx
 import app.olauncher.ui.UiKit
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -52,6 +59,11 @@ class WeatherActivity : AppCompatActivity() {
     private lateinit var segHours: TextView
     private lateinit var segDays: TextView
     private lateinit var refreshButton: ImageView
+    private lateinit var starButton: ImageView
+
+    /** The place shown: null = the phone's own position, else one searched or starred. */
+    private var city: WeatherCity? = null
+    private var loadJob: Job? = null
 
     private var forecast: Forecast? = null
     private var loading = false
@@ -83,7 +95,8 @@ class WeatherActivity : AppCompatActivity() {
         setIntent(intent)
         // Opened again without an hour: back to now
         if (!showHourOf(intent)) hoursX = 0
-        render()
+        // From the widgets: the phone's own position
+        if (city != null) showPlace(null) else render()
     }
 
     /** Opened on an hour (a tap on it in the calendar widget): the hours view, scrolled to it. */
@@ -111,7 +124,14 @@ class WeatherActivity : AppCompatActivity() {
         val customize = UiKit.iconButton(this, R.drawable.ic_m_sliders, getString(R.string.ml_w_customize)) {
             WeatherSections.edit(this) { render() }
         }
-        bar = UiKit.appBar(this, getString(R.string.ml_w_app), onBack = { finish() }, actions = listOf(customize, refreshButton))
+        starButton = UiKit.iconButton(this, R.drawable.ic_m_star, getString(R.string.ml_w_favorite_add)) { toggleFavorite() }
+        bar = UiKit.appBar(this, getString(R.string.ml_w_app), onBack = { finish() }, actions = listOf(starButton, customize, refreshButton))
+        // A tap on the place's name: the phone's position, the favourites, a search
+        bar.title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_m_chevron_down, 0)
+        bar.title.compoundDrawablePadding = 4.dpToPx()
+        bar.title.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(UiKit.secondary(this))
+        bar.title.isClickable = true
+        bar.title.setOnClickListener { showPlaces() }
         bar.view.setPadding(4.dpToPx(), 4.dpToPx(), 4.dpToPx(), 4.dpToPx())
         root.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -171,17 +191,98 @@ class WeatherActivity : AppCompatActivity() {
         loading = true
         refreshButton.alpha = 0.4f
         if (forecast == null) render()
-        lifecycleScope.launch {
+        val target = city
+        loadJob = lifecycleScope.launch {
             val fresh = try {
-                WeatherRepository.refresh(this@WeatherActivity, force)
+                if (target == null) WeatherRepository.refresh(this@WeatherActivity, force)
+                else WeatherRepository.forCity(this@WeatherActivity, target, force)
             } catch (e: Exception) {
                 null
             }
+            // Another place chosen meanwhile: its own load goes on
+            if (target != city) return@launch
             loading = false
             refreshButton.alpha = 1f
             if (fresh != null) forecast = fresh
             render()
         }
+    }
+
+    // ---------------------------------------------------------------- places
+
+    /** Shows [place] (null: the phone's own position), from what is kept, then fresh. */
+    private fun showPlace(place: WeatherCity?) {
+        loadJob?.cancel()
+        loading = false
+        refreshButton.alpha = 1f
+        city = place
+        forecast = if (place == null) WeatherRepository.cached(this) else null
+        hoursX = 0
+        pendingColumn = -1
+        pendingTime = 0L
+        render()
+        load(force = false)
+    }
+
+    private fun showPlaces() {
+        val favorites = WeatherRepository.favoriteCities(this)
+        val current = city
+        val entries = mutableListOf(
+            MenuEntry(getString(R.string.ml_w_my_position), icon = if (current == null) R.drawable.ic_m_check else R.drawable.ic_m_crosshair) {
+                showPlace(null)
+            }
+        )
+        favorites.forEach { c ->
+            entries += MenuEntry(c.label, icon = if (current?.key == c.key) R.drawable.ic_m_check else R.drawable.ic_m_star) { showPlace(c) }
+        }
+        entries += MenuEntry(getString(R.string.ml_w_search_city), icon = R.drawable.ic_m_search) { searchCity() }
+        if (favorites.isNotEmpty()) entries += MenuEntry(getString(R.string.ml_w_favorites_remove)) { removeFavorites() }
+        showMenuDialog(getString(R.string.ml_w_places), entries)
+    }
+
+    private fun searchCity() {
+        showTextInputDialog(getString(R.string.ml_w_search_city), "", getString(R.string.ml_w_city_hint), getString(R.string.ml_w_search)) { query ->
+            lifecycleScope.launch {
+                val found = try {
+                    WeatherRepository.searchCities(this@WeatherActivity, query)
+                } catch (e: Exception) {
+                    showToast(getString(R.string.ml_w_search_error, e.message ?: e.javaClass.simpleName))
+                    return@launch
+                }
+                if (found.isEmpty()) {
+                    showToast(getString(R.string.ml_w_no_city))
+                    return@launch
+                }
+                showMenuDialog(getString(R.string.ml_w_results), found.map { c -> MenuEntry(c.label) { showPlace(c) } })
+            }
+        }
+    }
+
+    private fun toggleFavorite() {
+        val c = city ?: return
+        val favorites = WeatherRepository.favoriteCities(this)
+        val starred = favorites.any { it.key == c.key }
+        WeatherRepository.setFavoriteCities(this, if (starred) favorites.filter { it.key != c.key } else favorites + c)
+        showToast(getString(if (starred) R.string.ml_w_favorite_removed else R.string.ml_w_favorite_added, c.name))
+        updateStar()
+    }
+
+    private fun removeFavorites() {
+        val favorites = WeatherRepository.favoriteCities(this)
+        showMultiSelectDialog(getString(R.string.ml_w_favorites_remove), favorites.map { it.label }, emptySet(), getString(R.string.ml_w_remove)) { picked ->
+            WeatherRepository.setFavoriteCities(this, favorites.filterIndexed { i, _ -> i !in picked })
+            updateStar()
+        }
+    }
+
+    /** The star: only for a searched place, full when it is a favourite. */
+    private fun updateStar() {
+        val c = city
+        starButton.visibility = if (c == null) View.GONE else View.VISIBLE
+        if (c == null) return
+        val starred = WeatherRepository.isFavorite(this, c)
+        starButton.setImageResource(if (starred) R.drawable.ic_m_star_filled else R.drawable.ic_m_star)
+        starButton.contentDescription = getString(if (starred) R.string.ml_w_favorite_remove else R.string.ml_w_favorite_add)
     }
 
     private fun requestLocation() {
@@ -198,17 +299,20 @@ class WeatherActivity : AppCompatActivity() {
 
     private fun render() {
         updateSegments()
+        updateStar()
         val f = forecast
-        bar.title.text = f?.place?.takeIf { it.isNotBlank() } ?: getString(R.string.ml_w_app)
+        val place = city
+        val error = if (place == null) WeatherRepository.lastError else WeatherRepository.cityError
+        bar.title.text = place?.name ?: f?.place?.takeIf { it.isNotBlank() } ?: getString(R.string.ml_w_my_position)
         UiKit.setSubtitle(bar, f?.let {
             getString(R.string.ml_w_updated, updatedLabel(it.fetched)) + " · " + getString(R.string.ml_w_source) +
                     // Why it is old, when the last download failed
-                    (WeatherRepository.lastError?.let { e -> " · $e" } ?: "")
-        } ?: WeatherRepository.lastError)
+                    (error?.let { e -> " · $e" } ?: "")
+        } ?: error)
         content.removeAllViews()
         val view: View = when {
             f != null && f.upcoming().isNotEmpty() -> if (showDays) daysView(f) else hoursView(f)
-            !WeatherRepository.hasPermission(this) ->
+            place == null && !WeatherRepository.hasPermission(this) ->
                 UiKit.emptyState(this, R.drawable.ic_m_crosshair, getString(R.string.ml_w_no_location), getString(R.string.ml_todo_allow)) { requestLocation() }
             loading -> TextView(this).apply {
                 text = getString(R.string.ml_w_loading)

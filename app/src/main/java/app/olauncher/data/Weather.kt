@@ -56,6 +56,17 @@ class WeatherDay(
     val uv: Float,
 )
 
+/** A place chosen in the Weather app (searched by name), besides the phone's own position. */
+data class WeatherCity(val name: String, val area: String, val lat: Double, val lon: Double) {
+    val key get() = String.format(Locale.US, "%.2f,%.2f", lat, lon)
+    val label get() = if (area.isBlank()) name else "$name  ·  $area"
+    fun toJson(): JSONObject = JSONObject().put("n", name).put("a", area).put("lat", lat).put("lon", lon)
+
+    companion object {
+        fun fromJson(o: JSONObject) = WeatherCity(o.optString("n"), o.optString("a"), o.optDouble("lat"), o.optDouble("lon"))
+    }
+}
+
 class Forecast(val fetched: Long, val place: String, val hours: List<WeatherHour>, val days: List<WeatherDay>) {
     /** The hours from the current one on. */
     fun upcoming(now: Long = System.currentTimeMillis()): List<WeatherHour> = hours.filter { it.time + 3_600_000L > now }
@@ -120,48 +131,8 @@ object WeatherRepository {
         }
         return withContext(Dispatchers.IO) {
             try {
-                val url = "https://api.open-meteo.com/v1/forecast?latitude=${position.first}&longitude=${position.second}" +
-                        "&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,is_day," +
-                        "wind_speed_10m,wind_direction_10m,pressure_msl,cloud_cover,relative_humidity_2m,dew_point_2m,uv_index" +
-                        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max," +
-                        "wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max" +
-                        "&wind_speed_unit=ms&timezone=auto&forecast_days=7&timeformat=unixtime"
-                // Open-Meteo refuses (403) the name a phone's requests carry by themselves: the app's own
-                // name first, a browser's if that is refused too
-                val version = try {
-                    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
-                } catch (e: Exception) {
-                    null
-                } ?: "1"
-                val agents = listOf("MinimaLauncher/$version (Android)", "Mozilla/5.0 (Linux; Android 14) MinimaLauncher/$version")
-                var body: String? = null
-                var failure = ""
-                for (agent in agents) {
-                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 15_000
-                        readTimeout = 20_000
-                        setRequestProperty("User-Agent", agent)
-                        setRequestProperty("Accept", "application/json")
-                    }
-                    try {
-                        val status = conn.responseCode
-                        if (status == 200) {
-                            body = conn.inputStream.bufferedReader().use { it.readText() }
-                            break
-                        }
-                        // What the service says about it, when it does ({"error":true,"reason":"..."})
-                        val reason = try {
-                            conn.errorStream?.bufferedReader()?.use { it.readText() }?.let { JSONObject(it).optString("reason") }
-                        } catch (e: Exception) {
-                            null
-                        }
-                        failure = "HTTP $status" + (reason?.takeIf { it.isNotBlank() }?.let { ": ${it.take(80)}" } ?: "")
-                        if (status != 403) break
-                    } finally {
-                        conn.disconnect()
-                    }
-                }
-                if (body == null) throw java.io.IOException(failure)
+                val url = forecastUrl(position.first, position.second)
+                val body = httpGet(ctx, url)
                 val json = JSONObject(body)
                 json.put("fetched", System.currentTimeMillis())
                 json.put("place", placeName(ctx, position) ?: "")
@@ -177,6 +148,119 @@ object WeatherRepository {
             }
         }
     }
+
+
+    /** A GET to Open-Meteo, on the IO thread; the body, or an IOException saying why not ("HTTP 429: ..."). */
+    private fun httpGet(ctx: Context, url: String): String {
+        // Open-Meteo refuses (403) the name a phone's requests carry by themselves: the app's own
+        // name first, a browser's if that is refused too
+        val version = try {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+        } catch (e: Exception) {
+            null
+        } ?: "1"
+        val agents = listOf("MinimaLauncher/$version (Android)", "Mozilla/5.0 (Linux; Android 14) MinimaLauncher/$version")
+        var body: String? = null
+        var failure = ""
+        for (agent in agents) {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                setRequestProperty("User-Agent", agent)
+                setRequestProperty("Accept", "application/json")
+            }
+            try {
+                val status = conn.responseCode
+                if (status == 200) {
+                    body = conn.inputStream.bufferedReader().use { it.readText() }
+                    break
+                }
+                // What the service says about it, when it does ({"error":true,"reason":"..."})
+                val reason = try {
+                    conn.errorStream?.bufferedReader()?.use { it.readText() }?.let { JSONObject(it).optString("reason") }
+                } catch (e: Exception) {
+                    null
+                }
+                failure = "HTTP $status" + (reason?.takeIf { it.isNotBlank() }?.let { ": ${it.take(80)}" } ?: "")
+                if (status != 403) break
+            } finally {
+                conn.disconnect()
+            }
+        }
+        return body ?: throw java.io.IOException(failure)
+    }
+
+    // ---------------------------------------------------------------- other places
+
+    /** Forecasts of the places looked at in the Weather app, kept for the hour like the phone's own. */
+    private val cityForecasts = mutableMapOf<String, Forecast>()
+
+    /** Why the last forecast of a place failed (null when it went well). */
+    @Volatile
+    var cityError: String? = null
+        private set
+
+    /** The forecast of [city] (another place than the phone's): from the last hour, else downloaded; null if it can't be had. */
+    suspend fun forCity(context: Context, city: WeatherCity, force: Boolean = false): Forecast? {
+        val ctx = context.applicationContext
+        val kept = synchronized(cityForecasts) { cityForecasts[city.key] }
+        if (!force && kept != null && kept.fetched > System.currentTimeMillis() - MAX_AGE) return kept
+        return withContext(Dispatchers.IO) {
+            try {
+                val json = JSONObject(httpGet(ctx, forecastUrl(city.lat, city.lon)))
+                json.put("fetched", System.currentTimeMillis())
+                json.put("place", city.name)
+                parse(json).also {
+                    synchronized(cityForecasts) { cityForecasts[city.key] = it }
+                    cityError = null
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                cityError = e.message?.takeIf { it.startsWith("HTTP ") } ?: e.javaClass.simpleName
+                kept
+            }
+        }
+    }
+
+    /** Places named like [query] (Open-Meteo's geocoding, in the phone's language); throws when the search fails. */
+    suspend fun searchCities(context: Context, query: String): List<WeatherCity> = withContext(Dispatchers.IO) {
+        val url = "https://geocoding-api.open-meteo.com/v1/search?name=" + java.net.URLEncoder.encode(query.trim(), "UTF-8") +
+                "&count=15&format=json&language=" + Locale.getDefault().language
+        val results = JSONObject(httpGet(context.applicationContext, url)).optJSONArray("results") ?: return@withContext emptyList()
+        (0 until results.length()).mapNotNull { i ->
+            val o = results.optJSONObject(i) ?: return@mapNotNull null
+            if (!o.has("latitude") || !o.has("longitude")) return@mapNotNull null
+            val area = listOf(o.optString("admin2"), o.optString("admin1"), o.optString("country"))
+                .filter { it.isNotBlank() && it != o.optString("name") }.distinct().joinToString(", ")
+            WeatherCity(o.optString("name"), area, o.getDouble("latitude"), o.getDouble("longitude"))
+        }
+    }
+
+    /** The places starred in the Weather app, in the order they were added. */
+    fun favoriteCities(context: Context): List<WeatherCity> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("favorites", null) ?: return emptyList()
+        return try {
+            val a = org.json.JSONArray(raw)
+            (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(WeatherCity::fromJson) }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun setFavoriteCities(context: Context, cities: List<WeatherCity>) {
+        val a = org.json.JSONArray().also { arr -> cities.distinctBy { it.key }.forEach { arr.put(it.toJson()) } }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("favorites", a.toString()) }
+    }
+
+    fun isFavorite(context: Context, city: WeatherCity) = favoriteCities(context).any { it.key == city.key }
+
+    private fun forecastUrl(lat: Double, lon: Double) =
+        "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+                "&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,is_day," +
+                "wind_speed_10m,wind_direction_10m,pressure_msl,cloud_cover,relative_humidity_2m,dew_point_2m,uv_index" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max," +
+                "wind_speed_10m_max,wind_direction_10m_dominant,sunrise,sunset,uv_index_max" +
+                "&wind_speed_unit=ms&timezone=auto&forecast_days=7&timeformat=unixtime"
 
     // ---------------------------------------------------------------- position
 
