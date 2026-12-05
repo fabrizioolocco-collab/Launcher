@@ -25,7 +25,8 @@ object GarminBridge {
 
     /** The watch app's id (garmin/manifest.xml). */
     private const val APP_ID = "7851d3dadc6d4923a3a56174ec88eda1"
-    private const val DAYS = 3
+    /** Only today: the watch shows the day, not the ones after. */
+    private const val DAYS = 1
     private const val MAX_PER_DAY = 12
     private const val MAX_TITLE = 48
     /** How long after its last request a watch is still sent the changes by itself. */
