@@ -11,7 +11,7 @@ using Toybox.Time.Gregorian;
 
 // The list: events with their time, todos with a box (ticked with the start key), the event going
 // on with a bar of how far it is, the days after under their name. The text of the selected row
-// scrolls when it doesn't fit. The small round window shows how many of today's todos are done.
+// scrolls when it doesn't fit. The small round window is left empty, and the rows keep clear of it.
 class TodayView extends WatchUi.View {
 
     // Selected row and first row shown (indexes in rows)
@@ -155,8 +155,8 @@ class TodayView extends WatchUi.View {
         }
         var left = (r - half).toNumber() + 3;
         var right = (r + half).toNumber() - 3;
-        if (sub != null && y < sub.y + sub.height + 1 && right > sub.x - 3) {
-            right = sub.x - 3;
+        if (sub != null && y < sub[1] + sub[3] + 2 && right > sub[0] - 4) {
+            right = sub[0] - 4;
         }
         return [left, right];
     }
@@ -173,6 +173,14 @@ class TodayView extends WatchUi.View {
         if (WatchUi has :getSubscreen) {
             sub = WatchUi.getSubscreen();
         }
+        // Where the small window is: nothing is drawn in it or under it
+        var box = null;
+        if (sub != null) {
+            box = [sub.x, sub.y, sub.width, sub.height];
+        } else if (w == 176) {
+            // The Instinct's, when the watch doesn't say
+            box = [113, 7, 62, 62];
+        }
         var clock = System.getClockTime();
         var nowMin = clock.hour * 60 + clock.min;
         var font = Graphics.FONT_TINY;
@@ -182,18 +190,16 @@ class TodayView extends WatchUi.View {
         var rowH = fh + 3;
         scrolls = false;
 
-        drawSub(dc, sub, items, small, sh);
-
         // Day and time
         var headY = 18;
-        var hb = bounds(w, headY, sh, sub);
+        var hb = bounds(w, headY, sh, box);
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(hb[0] + 2, headY, small, info.day_of_week + " " + info.day + " " + hm(nowMin), Graphics.TEXT_JUSTIFY_LEFT);
         var y0 = headY + sh + 2;
 
         if (detail && rows.size() > 0 && rows[sel][0] == 0) {
-            drawDetail(dc, items[rows[sel][1]], w, y0, font, rowH, sub);
+            drawDetail(dc, items[rows[sel][1]], w, y0, font, rowH, box);
             return;
         }
         detail = false;
@@ -229,7 +235,7 @@ class TodayView extends WatchUi.View {
 
         for (var r = 0; r < visible && top + r < rows.size(); r++) {
             var y = y0 + r * rowH;
-            var b = bounds(w, y, rowH, sub);
+            var b = bounds(w, y, rowH, box);
             var row = rows[top + r];
             if (row[0] == 1) {
                 dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -291,30 +297,6 @@ class TodayView extends WatchUi.View {
                 dc.fillRectangle(x, y + rowH - 3, room * (nowMin - it[2]) / (it[3] - it[2]), 3);
             }
         }
-    }
-
-    // Today's todos done out of all, in the small window
-    function drawSub(dc, sub, items, font, fh) {
-        if (sub == null) {
-            return;
-        }
-        var all = 0;
-        var done = 0;
-        for (var i = 0; i < items.size(); i++) {
-            var it = items[i];
-            if (it[0] == 0 && it[1] != 0) {
-                all++;
-                if (it[1] == 2) {
-                    done++;
-                }
-            }
-        }
-        if (all == 0) {
-            return;
-        }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(sub.x + sub.width / 2, sub.y + sub.height / 2, font, done.format("%d") + "/" + all.format("%d"),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     function drawDetail(dc, it, w, y, font, rowH, sub) {
