@@ -332,11 +332,29 @@ class WeekGridView(context: Context) : View(context) {
         }
     })
 
+    /** A second finger came down in this gesture: a pinch, never a tap. */
+    private var multiTouch = false
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) pinching = false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pinching = false
+                multiTouch = false
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> if (!multiTouch) {
+                multiTouch = true
+                // At once, before the fingers move: otherwise the list scrolls (or home takes the gesture)
+                // while the spread is still too small for the pinch to start
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                taps.onTouchEvent(cancel)
+                cancel.recycle()
+            }
+        }
         scaler.onTouchEvent(event)
-        if (event.pointerCount == 1 && !scaler.isInProgress) taps.onTouchEvent(event)
+        if (!multiTouch && event.pointerCount == 1 && !scaler.isInProgress) taps.onTouchEvent(event)
         return true
     }
 
