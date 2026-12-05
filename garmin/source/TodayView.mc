@@ -11,7 +11,7 @@ using Toybox.Time.Gregorian;
 
 // The list: events with their time, todos with a box (ticked with the start key), the event going
 // on with a bar of how far it is, the days after under their name. The text of the selected row
-// scrolls when it doesn't fit. The small round window has the week's number, and the rows keep
+// scrolls when it doesn't fit. The small round window has the time now, and the rows keep
 // clear of it. The start key on an event shows it whole: when, how long, its title and its place.
 class TodayView extends WatchUi.View {
 
@@ -213,7 +213,7 @@ class TodayView extends WatchUi.View {
             y0 = box[1] + box[3] + 3;
         }
         var headY = y0 - 3 - sh * 2;
-        var heads = [info.day_of_week + " " + info.day, hm(nowMin)];
+        var heads = [info.day_of_week + " " + info.day, app.week > 0 ? "wk" + app.week.format("%d") : ""];
         for (var i = 0; i < 2; i++) {
             var hy = headY + i * sh;
             var hb = bounds(w, hy, sh, box);
@@ -224,12 +224,20 @@ class TodayView extends WatchUi.View {
             }
         }
 
-        // The week's number in the small window
-        if (box != null && app.week > 0) {
-            var wk = "wk" + app.week.format("%d");
-            var wf = dc.getTextWidthInPixels(wk, font) <= box[2] - 12 ? font : small;
-            dc.drawText(box[0] + box[2] / 2, box[1] + box[3] / 2, wf, wk, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        // The time now in the small window, away from the times of the list (without a window, in
+        // the header's second line), and a line between the header and the list
+        var timeNow = hm(nowMin);
+        if (box != null) {
+            var tf = Graphics.FONT_SMALL;
+            if (dc.getTextWidthInPixels(timeNow, tf) > box[2] - 10) {
+                tf = dc.getTextWidthInPixels(timeNow, font) > box[2] - 10 ? small : font;
+            }
+            dc.drawText(box[0] + box[2] / 2, box[1] + box[3] / 2, tf, timeNow, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        } else {
+            dc.drawText(w / 2, headY + sh, small, timeNow, Graphics.TEXT_JUSTIFY_CENTER);
         }
+        var lb = bounds(w, y0 - 2, 1, null);
+        dc.drawLine(lb[0], y0 - 2, box != null ? box[0] - 2 : lb[1], y0 - 2);
 
         if (detail && rows.size() > 0 && rows[sel][0] == 0) {
             drawDetail(dc, items[rows[sel][1]], w, y0, font, rowH, box);
