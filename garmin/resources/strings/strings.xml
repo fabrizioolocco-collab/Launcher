@@ -4,4 +4,7 @@
     <string id="Waiting">Waiting for the phone</string>
     <string id="Nothing">Nothing planned</string>
     <string id="AllDay">All day</string>
+    <string id="OpenToUpdate">Open to update</string>
+    <string id="Late">late</string>
+    <string id="DayLetter">d</string>
 </strings>

@@ -1,18 +1,23 @@
 import Toybox.Application;
 import Toybox.Communications;
+import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
 using Toybox.Application.Storage;
+using Toybox.Background;
 
 // MinimaLauncher on the wrist: opens straight on the day's events and todos, as the phone's
-// calendar widget shows them. The launcher sends them when asked ({"t" => "get"}) and marks a
-// todo done when told ({"t" => "done", "id" => ...}), all through Garmin Connect.
+// calendar widget shows them. The launcher sends them when asked ({"t" => "get"}) and by itself
+// now and then (kept by the background service, for the glance), and marks a todo done when told
+// ({"t" => "done", "id" => ...}), all through Garmin Connect.
+(:glance, :background)
 class MinimaApp extends Application.AppBase {
 
     // Rows from the phone: [day offset, kind (0 event, 1 todo, 2 todo done), start minute or -1,
-    // end minute or -1, title, todo id, place]
+    // end minute or -1, title, todo id, place, days late]
     var items = [];
     // The phone answered since the app opened (else the rows are the ones kept from before)
     var fresh = false;
@@ -24,26 +29,38 @@ class MinimaApp extends Application.AppBase {
     }
 
     function onStart(state) {
-        // What the phone sent earlier today shows at once, until it answers again
+        load();
+    }
+
+    // What the phone sent earlier today (nothing from the days before: it would be another day's list)
+    function load() {
         var day = Storage.getValue("t");
         if (day != null && day == Time.today().value()) {
             var saved = Storage.getValue("i");
             if (saved != null) {
                 items = saved;
+                return true;
             }
         }
-        Communications.registerForPhoneAppMessages(method(:onPhone));
-        requestData();
+        return false;
     }
 
-    function onPhone(msg) {
-        var data = msg.data;
+    function take(data) {
         if (data instanceof Lang.Dictionary && data["i"] != null) {
             items = data["i"];
             fresh = true;
             keep();
             WatchUi.requestUpdate();
         }
+    }
+
+    function onPhone(msg) {
+        take(msg.data);
+    }
+
+    // From the background service: the phone sent the list while the app was closed
+    function onBackgroundData(data) {
+        take(data);
     }
 
     function keep() {
@@ -60,9 +77,106 @@ class MinimaApp extends Application.AppBase {
         Communications.transmit({ "t" => "done", "id" => id }, null, new QuietListener());
     }
 
+    // The phone's messages wake the background service when the app isn't open
+    function listenInBackground() {
+        if ((Toybox has :Background) && (Background has :registerForPhoneAppMessageEvent)) {
+            Background.registerForPhoneAppMessageEvent();
+        }
+    }
+
     function getInitialView() {
+        listenInBackground();
+        Communications.registerForPhoneAppMessages(method(:onPhone));
+        requestData();
         var view = new TodayView();
         return [view, new TodayDelegate(view)];
+    }
+
+    function getGlanceView() {
+        listenInBackground();
+        return [new MinimaGlance()];
+    }
+
+    function getServiceDelegate() {
+        return [new PhoneService()];
+    }
+}
+
+// Woken by a message from the phone while the app is closed: hands the list over to be kept.
+(:background)
+class PhoneService extends System.ServiceDelegate {
+
+    function initialize() {
+        ServiceDelegate.initialize();
+    }
+
+    function onPhoneAppMessage(msg) {
+        Background.exit(msg.data);
+    }
+}
+
+// In the watch's list of glances: what comes next (the event going on or the next one, or the todo
+// with a time), and under it how many todos are left, with those of the days before.
+(:glance)
+class MinimaGlance extends WatchUi.GlanceView {
+
+    function initialize() {
+        GlanceView.initialize();
+    }
+
+    function onUpdate(dc) {
+        var app = Application.getApp();
+        var h = dc.getHeight();
+        var w = dc.getWidth();
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        var font = Graphics.FONT_GLANCE;
+        var fh = dc.getFontHeight(font);
+        if (!app.load()) {
+            dc.drawText(0, h / 2 - fh, font, "Minima", Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(0, h / 2, font, WatchUi.loadResource(Rez.Strings.OpenToUpdate), Graphics.TEXT_JUSTIFY_LEFT);
+            return;
+        }
+        var items = app.items;
+        var clock = System.getClockTime();
+        var now = clock.hour * 60 + clock.min;
+        var next = null;
+        var todos = 0;
+        var late = 0;
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i];
+            if (it[0] != 0) {
+                continue;
+            }
+            if (it[1] == 1) {
+                todos++;
+                if (it.size() > 7 && it[7] > 0) {
+                    late++;
+                }
+            }
+            // The first with a time that isn't over: an event still on or to come, a todo not done
+            if (next == null && it[2] >= 0) {
+                if ((it[1] == 0 && (it[3] > now || it[2] >= now)) || it[1] == 1) {
+                    next = it;
+                }
+            }
+        }
+        var line1 = WatchUi.loadResource(Rez.Strings.Nothing);
+        if (next != null) {
+            line1 = (next[2] / 60).format("%d") + ":" + (next[2] % 60).format("%02d") + " " + next[4];
+        }
+        var line2 = "";
+        if (todos > 0) {
+            line2 = todos.format("%d") + " ToDo";
+            if (late > 0) {
+                line2 = line2 + ", " + late.format("%d") + " " + WatchUi.loadResource(Rez.Strings.Late);
+            }
+        }
+        if (line2.length() == 0) {
+            dc.drawText(0, h / 2 - fh / 2, font, line1, Graphics.TEXT_JUSTIFY_LEFT);
+        } else {
+            dc.drawText(0, h / 2 - fh, font, line1, Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(0, h / 2, font, line2, Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 }
 

@@ -29,8 +29,7 @@ object GarminBridge {
     private const val DAYS = 1
     private const val MAX_PER_DAY = 12
     private const val MAX_TITLE = 48
-    /** How long after its last request a watch is still sent the changes by itself. */
-    private const val LISTENING_MS = 10 * 60_000L
+    private const val REFRESH_MS = 15 * 60_000L
 
     private lateinit var context: Context
     private var sdk: ConnectIQ? = null
@@ -58,8 +57,17 @@ object GarminBridge {
     fun start(appContext: Context) {
         context = appContext.applicationContext
         connect()
-        // A todo changed on the phone: the watches looking at the list see it
-        TodoStore.addListener { main.post { pushToListening() } }
+        // A todo changed on the phone: the watch knows (its glance too, through its background service)
+        TodoStore.addListener { main.post { pushToConnected() } }
+        main.postDelayed(refresh, REFRESH_MS)
+    }
+
+    /** Now and then the watch gets the list by itself, so its glance isn't left behind (e.g. a new event). */
+    private val refresh = object : Runnable {
+        override fun run() {
+            pushToConnected()
+            main.postDelayed(this, REFRESH_MS)
+        }
     }
 
     private fun connect() {
@@ -171,9 +179,17 @@ object GarminBridge {
         }
     }
 
-    private fun pushToListening() {
-        val now = System.currentTimeMillis()
-        asked.values.filter { now - it.second < LISTENING_MS }.forEach { send(it.first) }
+    /** Only the watches that asked at least once: the others don't have the app. */
+    private fun pushToConnected() {
+        if (!ready || asked.isEmpty()) return
+        asked.values.forEach { (device, _) ->
+            val connected = try {
+                sdk?.getDeviceStatus(device) == IQDevice.IQDeviceStatus.CONNECTED
+            } catch (e: Throwable) {
+                false
+            }
+            if (connected) send(device)
+        }
     }
 
     private fun send(device: IQDevice) {
@@ -199,7 +215,8 @@ object GarminBridge {
 
     /**
      * {"i": [[day offset, kind (0 event, 1 todo, 2 todo done), start minute or -1, end minute or -1,
-     * title, todo id or "", place], ...]}, in the order to show them.
+     * title, todo id or "", place, days late (a todo of the days before, as on the widget; else 0)], ...]},
+     * in the order to show them.
      */
     private fun payload(): HashMap<String, Any> {
         val now = System.currentTimeMillis()
@@ -218,24 +235,24 @@ object GarminBridge {
             events.filter { day in it.startDay..it.endDay }.forEach { e ->
                 val start = if (e.allDay || e.startDay < day) -1 else ((e.begin - CalendarEvents.dayStart(day)) / 60_000L).toInt()
                 val end = if (start < 0) -1 else if (e.endDay > day) 1440 else ((e.end - CalendarEvents.dayStart(day)) / 60_000L).toInt()
-                rows += Triple(if (start < 0) 0 else 2, start, row(offset, 0, start, end, e.title, "", ""))
+                rows += Triple(if (start < 0) 0 else 2, start, row(offset, 0, start, end, e.title, "", "", 0))
             }
             todos.filter { (it.due == day && day >= today) || (day == today && it.due < today) }.forEach { t ->
                 val time = if (t.time == NO_TIME) -1 else t.time
                 val group = if (t.due < today) 1 else if (time < 0) 3 else 2
-                rows += Triple(group, time, row(offset, 1, time, -1, t.title, t.id.toString(), ""))
+                rows += Triple(group, time, row(offset, 1, time, -1, t.title, t.id.toString(), "", if (t.due < today) today - t.due else 0))
             }
             history.filter { it.day == day }.forEach { d ->
                 val time = if (d.time == NO_TIME) -1 else d.time
-                rows += Triple(if (time < 0) 3 else 2, time, row(offset, 2, time, -1, d.title, "", ""))
+                rows += Triple(if (time < 0) 3 else 2, time, row(offset, 2, time, -1, d.title, "", "", 0))
             }
             rows.sortedWith(compareBy({ it.first }, { it.second })).take(MAX_PER_DAY).forEach { items.add(it.third) }
         }
         return hashMapOf("i" to items)
     }
 
-    private fun row(offset: Int, kind: Int, start: Int, end: Int, title: String, id: String, place: String): List<Any> =
-        arrayListOf(offset, kind, start, end, plain(title).take(MAX_TITLE), id, plain(place).take(MAX_TITLE))
+    private fun row(offset: Int, kind: Int, start: Int, end: Int, title: String, id: String, place: String, late: Int): List<Any> =
+        arrayListOf(offset, kind, start, end, plain(title).take(MAX_TITLE), id, plain(place).take(MAX_TITLE), late)
 
     /** Without emoji and other pictures: the watch has no glyphs for them (they stay on the phone). */
     private fun plain(text: String): String {

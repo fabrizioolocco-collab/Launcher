@@ -4,4 +4,7 @@
     <string id="Waiting">In attesa del telefono</string>
     <string id="Nothing">Niente in programma</string>
     <string id="AllDay">Tutto il giorno</string>
+    <string id="OpenToUpdate">Apri per aggiornare</string>
+    <string id="Late">scad.</string>
+    <string id="DayLetter">g</string>
 </strings>

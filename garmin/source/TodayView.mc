@@ -30,6 +30,7 @@ class TodayView extends WatchUi.View {
     var sWaiting;
     var sNothing;
     var sAllDay;
+    var sDay;
 
     function initialize() {
         View.initialize();
@@ -37,6 +38,7 @@ class TodayView extends WatchUi.View {
         sWaiting = WatchUi.loadResource(Rez.Strings.Waiting);
         sNothing = WatchUi.loadResource(Rez.Strings.Nothing);
         sAllDay = WatchUi.loadResource(Rez.Strings.AllDay);
+        sDay = WatchUi.loadResource(Rez.Strings.DayLetter);
     }
 
     function onShow() {
@@ -251,7 +253,11 @@ class TodayView extends WatchUi.View {
             }
             dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             var x = b[0] + 2;
-            if (it[2] >= 0) {
+            if (it[1] == 1 && it.size() > 7 && it[7] > 0) {
+                // A todo of the days before: how many days late, where the time goes
+                dc.drawText(x, y, font, "+" + it[7].format("%d") + sDay, Graphics.TEXT_JUSTIFY_LEFT);
+                x += timeW + 4;
+            } else if (it[2] >= 0) {
                 dc.drawText(x, y, font, hm(it[2]), Graphics.TEXT_JUSTIFY_LEFT);
                 x += timeW + 4;
             }
