@@ -111,7 +111,9 @@ jobs:
       # The Garmin watch app goes in the release too; the launcher's release doesn't wait on it
       - name: Build the watch app
         continue-on-error: true
-        run: garmin/build.sh dist/Minima-Instinct3Solar45.prg
+        env:
+          GARMIN_KEY_BASE64: ${{ secrets.GARMIN_KEY_BASE64 }}
+        run: garmin/build.sh dist/Minima-Instinct3Solar45.prg dist/Minima-ConnectIQ-Store.iq
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -122,4 +124,5 @@ jobs:
           files: |
             dist/*.apk
             dist/*.prg
+            dist/*.iq
           generate_release_notes: true

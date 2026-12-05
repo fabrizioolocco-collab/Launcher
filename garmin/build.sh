@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds the watch app to $1 (a .prg, copied to the watch's GARMIN/APPS folder). Run from the
+# Builds the watch app to $1 (a .prg, copied to the watch's GARMIN/APPS folder) and, given $2 and the
+# developer key in GARMIN_KEY_BASE64, the .iq package to upload to the Connect IQ store. Run from the
 # repository's root, on a machine with Java and Docker (the GitHub runners).
 set -euo pipefail
 OUT="$1"
@@ -20,8 +21,20 @@ ID=$(docker create "$IMAGE")
 docker cp "$ID:/root/.Garmin/ConnectIQ/Devices/instinct3solar45mm" "$HOME/.Garmin/ConnectIQ/Devices/"
 docker rm "$ID" >/dev/null
 
-# A key made for this build: enough for an app copied to the watch by hand
-openssl genrsa -out "$WORK/key.pem" 4096 2>/dev/null
-openssl pkcs8 -topk8 -inform PEM -outform DER -in "$WORK/key.pem" -out "$WORK/key.der" -nocrypt
+# The developer key: the one kept in the repository's secrets (the store wants every version signed
+# with the same), else one made for this build, enough for an app copied to the watch by hand
+if [ -n "${GARMIN_KEY_BASE64:-}" ]; then
+  printf '%s' "$GARMIN_KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$WORK/key.der"
+else
+  openssl genrsa -out "$WORK/key.pem" 4096 2>/dev/null
+  openssl pkcs8 -topk8 -inform PEM -outform DER -in "$WORK/key.pem" -out "$WORK/key.der" -nocrypt
+fi
 "$WORK/sdk/bin/monkeyc" -f garmin/monkey.jungle -d instinct3solar45mm -o "$OUT" -y "$WORK/key.der" -w
 ls -la "$OUT"
+
+# The package for the Connect IQ store ($2), only with the kept key
+if [ -n "${2:-}" ] && [ -n "${GARMIN_KEY_BASE64:-}" ]; then
+  "$WORK/sdk/bin/monkeyc" -e -f garmin/monkey.jungle -o "$2" -y "$WORK/key.der" -w
+  ls -la "$2"
+fi
+rm -f "$WORK/key.der" "$WORK/key.pem"
