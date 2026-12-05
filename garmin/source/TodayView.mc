@@ -203,8 +203,8 @@ class TodayView extends WatchUi.View {
         var rowH = fh + 3;
         scrolls = false;
 
-        // Day and time
-        // The day and the time on two short lines beside the small window, cut where it begins;
+        // The day and the week's number beside the small window (on two short lines when one isn't
+        // enough), cut where it begins;
         // the list starts under it, where the rows have the whole width
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -213,7 +213,13 @@ class TodayView extends WatchUi.View {
             y0 = box[1] + box[3] + 3;
         }
         var headY = y0 - 3 - sh * 2;
-        var heads = [info.day_of_week + " " + info.day, app.week > 0 ? "wk" + app.week.format("%d") : ""];
+        var heads = [info.day_of_week + " " + info.day, app.week > 0 ? "(w" + app.week.format("%d") + ")" : ""];
+        // The day and the week on one line (the lower, wider one) when they fit there
+        var oneLine = heads[0] + " " + heads[1];
+        var lower = bounds(w, headY + sh, sh, box);
+        if (dc.getTextWidthInPixels(oneLine, small) <= lower[1] - lower[0] - 4) {
+            heads = ["", oneLine];
+        }
         for (var i = 0; i < 2; i++) {
             var hy = headY + i * sh;
             var hb = bounds(w, hy, sh, box);
