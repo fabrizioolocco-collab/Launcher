@@ -513,7 +513,15 @@ class EssentialHome(
     /** The clock at the top, the key just above the dock, the calendar between them, the page down to the search row. */
     private fun place() {
         if (layer.height == 0) return
-        val faceTop = layer.height * 0.04f
+        // Only the clock above the calendar: it goes up, and the calendar right under its digits
+        val slack = if (face.compact && calendarOpen && !full) face.clockSlack() else null
+        val faceTop = if (slack != null) {
+            // Clear of the status bar and the camera when home draws behind them
+            val statusBar = androidx.core.view.ViewCompat.getRootWindowInsets(layer)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())?.top ?: 0
+            val layerY = IntArray(2).also { layer.getLocationInWindow(it) }[1]
+            (statusBar - layerY).coerceAtLeast(0) + 6.dpToPx() - slack.first.toFloat()
+        } else layer.height * 0.04f
         face.view.translationY = faceTop
         val layerTop = IntArray(2).also { layer.getLocationInWindow(it) }[1]
         fun topOf(view: View, fallback: Int) =
@@ -531,7 +539,7 @@ class EssentialHome(
         allButton.translationY = buttonTop
         val cal = calendar ?: return
         if (!calendarOpen) return
-        val top = faceTop + face.view.height + 14.dpToPx()
+        val top = if (slack != null) faceTop + face.view.height - slack.second + 2.dpToPx() else faceTop + face.view.height + 14.dpToPx()
         val height = (buttonTop - GAP_DP.dpToPx() - top).toInt().coerceAtLeast(MIN_CALENDAR_DP.dpToPx())
         cal.translationY = top
         val lp = cal.layoutParams

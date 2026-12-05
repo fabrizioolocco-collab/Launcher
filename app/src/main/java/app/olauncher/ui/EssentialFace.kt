@@ -71,6 +71,14 @@ class EssentialFace(private val context: Context, private val prefs: Prefs, priv
         letterSpacing = 0.02f
     }
 
+    /** Empty room the clock's line keeps above and below its digits (px): taken back when only the clock shows. */
+    fun clockSlack(): Pair<Int, Int> {
+        val bounds = android.graphics.Rect()
+        clock.paint.getTextBounds("0123456789", 0, 10, bounds)
+        val fm = clock.paint.fontMetrics
+        return (bounds.top - fm.ascent).toInt().coerceAtLeast(0) to (fm.descent - bounds.bottom).toInt().coerceAtLeast(0)
+    }
+
     private val date = TextClock(context).apply {
         val pattern = DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "EEEEdMMMM")
         format12Hour = pattern
