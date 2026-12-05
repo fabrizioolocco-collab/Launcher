@@ -8,6 +8,7 @@ import Toybox.WatchUi;
 
 using Toybox.Application.Storage;
 using Toybox.Background;
+using Toybox.Complications;
 
 // MinimaLauncher on the wrist: opens straight on the day's events and todos, as the phone's
 // calendar widget shows them. The launcher sends them when asked ({"t" => "get"}) and by itself
@@ -57,6 +58,7 @@ class MinimaApp extends Application.AppBase {
             }
             fresh = true;
             keep();
+            publishNext(data);
             WatchUi.requestUpdate();
         }
     }
@@ -123,6 +125,7 @@ class PhoneService extends System.ServiceDelegate {
     }
 
     function onPhoneAppMessage(msg) {
+        publishNext(msg.data);
         Background.exit(msg.data);
     }
 }
@@ -209,7 +212,48 @@ class MinimaGlance extends WatchUi.GlanceView {
     }
 }
 
-(:glance)
+// For the watch faces that show other apps' data (a complication): the next event or todo of the day
+// with its time, else the first todo left, else the phone's words for "nothing left to do".
+(:glance, :background)
+function publishNext(data) {
+    if (!(Toybox has :Complications) || !(data instanceof Lang.Dictionary) || data["i"] == null) {
+        return;
+    }
+    var items = data["i"];
+    var clock = System.getClockTime();
+    var now = clock.hour * 60 + clock.min;
+    var next = null;
+    var going = null;
+    var todo = null;
+    for (var i = 0; i < items.size(); i++) {
+        var it = items[i];
+        if (it[0] != 0 || it[1] == 2) {
+            continue;
+        }
+        if (it[1] == 1 && todo == null) {
+            todo = it;
+        }
+        if (it[2] > now && next == null) {
+            next = it;
+        } else if (it[1] == 0 && it[2] >= 0 && it[2] <= now && it[3] > now && going == null) {
+            going = it;
+        }
+    }
+    var text = data["n"] != null ? data["n"] : "-";
+    if (next != null) {
+        text = hm(next[2]) + " " + next[4];
+    } else if (going != null) {
+        text = going[4];
+    } else if (todo != null) {
+        text = todo[4];
+    }
+    try {
+        Complications.updateComplication(0, { :value => text });
+    } catch (e) {
+    }
+}
+
+(:glance, :background)
 function hm(min) {
     return (min / 60).format("%d") + ":" + (min % 60).format("%02d");
 }

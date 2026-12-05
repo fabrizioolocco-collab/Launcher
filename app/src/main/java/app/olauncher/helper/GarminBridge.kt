@@ -3,6 +3,7 @@ package app.olauncher.helper
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import app.olauncher.R
 import app.olauncher.data.CalendarWidgetConfig
 import app.olauncher.data.CalendarWidgetRepository
 import app.olauncher.data.HomeWidgetsRepository
@@ -235,7 +236,7 @@ object GarminBridge {
     /**
      * {"i": [[day offset, kind (0 event, 1 todo, 2 todo done), start minute or -1, end minute or -1,
      * title, todo id or "", place, days late (a todo of the days before, as on the widget; else 0)], ...],
-     * "w": the week's number}, the rows in the order to show them.
+     * "w": the week's number, "n": the words for "nothing left to do" (for the watch face)}, the rows in the order to show them.
      */
     private fun payload(): HashMap<String, Any> {
         val now = System.currentTimeMillis()
@@ -271,7 +272,7 @@ object GarminBridge {
             firstDayOfWeek = java.util.Calendar.MONDAY
             minimalDaysInFirstWeek = 4
         }.get(java.util.Calendar.WEEK_OF_YEAR)
-        return hashMapOf("i" to items, "w" to week)
+        return hashMapOf("i" to items, "w" to week, "n" to context.getString(R.string.ml_garmin_nothing_left))
     }
 
     private fun row(offset: Int, kind: Int, start: Int, end: Int, title: String, id: String, place: String, late: Int): List<Any> =

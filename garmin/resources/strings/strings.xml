@@ -9,4 +9,6 @@
     <string id="DayLetter">d</string>
     <string id="In">in</string>
     <string id="Until">now, until</string>
+    <string id="NextLong">Minima: what comes next</string>
+    <string id="NextShort">Next</string>
 </strings>
