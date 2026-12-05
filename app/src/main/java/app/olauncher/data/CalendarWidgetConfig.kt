@@ -49,7 +49,7 @@ class CalendarWidgetConfig {
     var showWeek = true
     /** The whole week as a grid of hours instead of the list of the day. */
     var weekView = false
-    /** How stretched the hours of the week grid are (pinch). */
+    /** How stretched the hours of the week grid are (pinch); 1: the grid fills the widget exactly. */
     var weekZoom = 1f
     /** Hours of the week grid, from / to (e.g. 5-23); -1: automatic (8-20, widened to the week's events). */
     var weekFrom = -1
@@ -112,7 +112,7 @@ class CalendarWidgetConfig {
         .put("hdr", showHeader)
         .put("wk", showWeek)
         .put("wv", weekView)
-        .put("wz", weekZoom.toDouble())
+        .put("wz2", weekZoom.toDouble())
         .put("wf", weekFrom)
         .put("wt", weekTo)
         .put("clk", showClock)
@@ -190,7 +190,7 @@ class CalendarWidgetConfig {
             showHeader = o.optBoolean("hdr", true)
             showWeek = o.optBoolean("wk", true)
             weekView = o.optBoolean("wv", false)
-            weekZoom = o.optDouble("wz", 1.0).toFloat().coerceIn(WeekGridView.MIN_ZOOM, WeekGridView.MAX_ZOOM)
+            weekZoom = o.optDouble("wz2", 1.0).toFloat().coerceIn(WeekGridView.MIN_ZOOM, WeekGridView.MAX_ZOOM)
             weekFrom = o.optInt("wf", -1).coerceIn(-1, 23)
             weekTo = o.optInt("wt", -1).coerceIn(-1, 24)
             if (weekFrom < 0 || weekTo <= weekFrom) { weekFrom = -1; weekTo = -1 }

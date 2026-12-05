@@ -206,6 +206,11 @@ class CalendarWidgetView(
                 v.post { showWeather() }
             }
         }
+        // The week grid always fills the list's room: more of it without the weather row, less with the player
+        scroll.addOnLayoutChangeListener { v, _, top, _, bottom, _, _, _, _ ->
+            val room = bottom - top - v.paddingTop - v.paddingBottom
+            if (room > 0 && room != weekGrid.fitHeight) v.post { weekGrid.fitHeight = room }
+        }
         arrangeHeader()
         content.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content.addView(weatherRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

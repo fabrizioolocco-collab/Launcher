@@ -103,7 +103,15 @@ class WeekGridView(context: Context) : View(context) {
     private var bandH = 0f
     private var firstHour = 8
     private var lastHour = 20
-    private val hourH get() = dp(BASE_HOUR_DP) * zoom
+    /** Height of an hour: at zoom 1 the whole grid fills the room it is given ([fitHeight]), whatever the hours shown. */
+    private var hourH = 0f
+    /** Room the grid has to fill (the height of the list it sits in); 0: unknown, the hours get their base height. */
+    var fitHeight = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            refresh()
+        }
     private var colW = 0f
     private val gap get() = dp(2f)
 
@@ -136,6 +144,11 @@ class WeekGridView(context: Context) : View(context) {
             lastHour = max(DEFAULT_LAST, timed.maxOfOrNull { ceil(it.endMin / 60f).toInt() } ?: DEFAULT_LAST).coerceIn(firstHour + 1, 24)
         }
         layoutBand()
+        // Always as tall as its room: fewer hours (or no weather row above) make the hours taller,
+        // the player below makes them shorter; a pinch stretches them from there
+        val free = fitHeight - headerH - bandH - dp(6f)
+        val base = if (fitHeight > 0) (free / (lastHour - firstHour)).coerceAtLeast(dp(MIN_HOUR_DP)) else dp(BASE_HOUR_DP)
+        hourH = base * zoom
         layoutBlocks()
         val h = headerH + bandH + (lastHour - firstHour) * hourH + dp(6f)
         setMeasuredDimension(w, h.toInt())
@@ -571,10 +584,13 @@ class WeekGridView(context: Context) : View(context) {
         /** Room of the hours on the left of the columns (the weather row lines up its days after it). */
         const val GUTTER_DP = 20
         private const val BASE_HOUR_DP = 22f
+        /** Shortest an hour gets when the grid is squeezed into its room. */
+        private const val MIN_HOUR_DP = 5f
         private const val DEFAULT_FIRST = 8
         private const val DEFAULT_LAST = 20
         private const val MIN_TEXT_SP = 5.5f
-        const val MIN_ZOOM = 0.6f
+        /** 1: the grid fills its room exactly. */
+        const val MIN_ZOOM = 1f
         const val MAX_ZOOM = 5f
         private const val NOW_COLOR = 0xFFEF5350.toInt()
         /** The draft moves by quarters of an hour. */
