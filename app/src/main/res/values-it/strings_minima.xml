@@ -625,6 +625,9 @@
     <!-- ToDo -->
     <string name="ml_cal_add_event">Evento</string>
     <string name="ml_cal_add_todo">ToDo</string>
+    <string name="ml_cal_new_event">Nuovo evento</string>
+    <string name="ml_cal_new_todo">Nuovo ToDo</string>
+    <string name="ml_cal_menu">Menu del calendario</string>
     <string name="ml_cal_todo_place">ToDo: %s</string>
     <string name="ml_cal_todo_place_title">Dove mettere i ToDo</string>
     <string name="ml_cal_todo_below">Sotto gli eventi</string>

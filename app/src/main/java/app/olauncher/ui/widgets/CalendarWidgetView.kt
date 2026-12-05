@@ -136,7 +136,12 @@ class CalendarWidgetView(
         maxLines = 1
         setOnClickListener { openClock() }
     }
-    private val addButton = iconButton(R.drawable.ic_cal_add, R.string.ml_cal_add) { showAddMenu(it) }
+    /** One tap: a new event on the day shown, a new todo, and the menu with the rest and the settings. */
+    private val eventButton = iconButton(R.drawable.ic_m_event, R.string.ml_cal_new_event) { CalendarEvents.addEvent(activity, firstDay()) }
+    private val todoButton = iconButton(R.drawable.ic_m_todo, R.string.ml_cal_new_todo) {
+        TodoEditActivity.create(activity, maxOf(firstDay(), CalendarEvents.julianDay(System.currentTimeMillis())))
+    }
+    private val menuButton = iconButton(R.drawable.ic_m_settings, R.string.ml_cal_menu) { showMenu(it) }
     /** Cycles the todos shown: all, only those to do, none. */
     private val todoFilterButton = iconButton(R.drawable.ic_todo_show_all, R.string.ml_cal_todo_filter_title) {
         updateConfig { c -> c.todoFilter = (c.todoFilter + 1) % 3 }
@@ -146,7 +151,7 @@ class CalendarWidgetView(
     private val calendarFilterButton = iconButton(R.drawable.ic_cal_filter, R.string.ml_cal_filter_title) { showCalendarFilter(it) }
     private val prevButton = iconButton(R.drawable.ic_cal_prev, R.string.ml_cal_prev) { moveDays(-1) }
     private val nextButton = iconButton(R.drawable.ic_cal_next, R.string.ml_cal_next) { moveDays(1) }
-    private val buttons = listOf(calendarFilterButton, todoFilterButton, addButton, prevButton, nextButton)
+    private val buttons = listOf(calendarFilterButton, todoFilterButton, eventButton, todoButton, menuButton, prevButton, nextButton)
     /** Time passed toward a goal, as a percentage, on the right of the first day's title; a tap opens it. */
     private val goalCounter = GoalCounterView(activity, widgetId)
     private val divider = View(activity)
@@ -1040,17 +1045,13 @@ class CalendarWidgetView(
     // ---------------------------------------------------------------- todos
 
     /** Drop-down under the +: new event, new todo, the ToDo app. */
-    private fun showAddMenu(anchor: View) {
-        val day = firstDay()
+    private fun showMenu(anchor: View) {
         anchor.showDropdown(listOf(
-            MenuEntry(activity.getString(R.string.ml_cal_add_event)) { CalendarEvents.addEvent(activity, day) },
-            MenuEntry(activity.getString(R.string.ml_cal_add_todo)) {
-                TodoEditActivity.create(activity, maxOf(day, CalendarEvents.julianDay(System.currentTimeMillis())))
-            },
             MenuEntry(activity.getString(R.string.ml_cal_open_todo)) { TodoActivity.open(activity) },
             MenuEntry(activity.getString(R.string.ml_cal_go_to_date)) { pickDate() },
             MenuEntry(activity.getString(R.string.ml_goal_title)) { GoalCounterDialog.show(activity, widgetId) { goalCounter.reload() } },
             MenuEntry(activity.getString(if (config.weekView) R.string.ml_cal_day_view else R.string.ml_cal_week_view)) { toggleWeek() },
+            MenuEntry(activity.getString(R.string.ml_cal_settings)) { CalendarWidgetSettings.show(activity, this@CalendarWidgetView, scope) },
         ))
     }
 
