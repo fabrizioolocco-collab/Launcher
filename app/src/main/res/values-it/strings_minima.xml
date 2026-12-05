@@ -543,6 +543,12 @@
     <string name="ml_cal_all_day">Tutto il giorno</string>
     <string name="ml_cal_back">Indietro</string>
     <string name="ml_cal_background">Sfondo: %d%%</string>
+    <string name="ml_cal_week_hours">Ore della vista settimana: %s</string>
+    <string name="ml_cal_week_hours_title">Ore della vista settimana</string>
+    <string name="ml_cal_week_hours_auto">Automatiche</string>
+    <string name="ml_cal_week_hours_custom">Scegli…</string>
+    <string name="ml_cal_week_hours_from">Dalle</string>
+    <string name="ml_cal_week_hours_to">Alle</string>
     <string name="ml_cal_background_title">Opacità dello sfondo</string>
     <string name="ml_cal_calendars">Calendari: %s</string>
     <string name="ml_cal_calendars_all">tutti</string>

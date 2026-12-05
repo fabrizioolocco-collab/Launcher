@@ -89,6 +89,9 @@ object CalendarWidgetSettings {
                         reopen()
                     }
                 },
+                MenuEntry(activity.getString(R.string.ml_cal_week_hours, weekHoursLabel(activity, c))) {
+                    pickWeekHours(activity, view, reopen)
+                },
                 MenuEntry(activity.getString(R.string.ml_cal_background, c.background)) {
                     choose(activity, activity.getString(R.string.ml_cal_background_title), BACKGROUNDS.map { "$it%" }, BACKGROUNDS.indexOf(c.background)) { i ->
                         view.updateConfig { it.background = BACKGROUNDS[i] }
@@ -160,6 +163,32 @@ object CalendarWidgetSettings {
                 toggle(R.string.ml_cal_show_declined, c.showDeclined) { cfg, v -> cfg.showDeclined = v },
             )
         )
+    }
+
+    private fun weekHoursLabel(activity: Activity, c: CalendarWidgetConfig) =
+        if (c.weekFrom < 0) activity.getString(R.string.ml_cal_week_hours_auto) else "${c.weekFrom}:00 – ${c.weekTo}:00"
+
+    /** Automatic, or a start hour then an end hour after it. */
+    private fun pickWeekHours(activity: Activity, view: CalendarWidgetView, then: () -> Unit) {
+        val c = view.config
+        val options = listOf(activity.getString(R.string.ml_cal_week_hours_auto), activity.getString(R.string.ml_cal_week_hours_custom))
+        choose(activity, activity.getString(R.string.ml_cal_week_hours_title), options, if (c.weekFrom < 0) 0 else 1) { i ->
+            if (i == 0) {
+                view.updateConfig { it.weekFrom = -1; it.weekTo = -1 }
+                then()
+                return@choose
+            }
+            val starts = (0..22).toList()
+            choose(activity, activity.getString(R.string.ml_cal_week_hours_from), starts.map { "$it:00" }, starts.indexOf(c.weekFrom.takeIf { it >= 0 } ?: 5)) { s ->
+                val from = starts[s]
+                val ends = (from + 1..24).toList()
+                val current = ends.indexOf(c.weekTo.takeIf { it > from } ?: 23).takeIf { it >= 0 } ?: (ends.size - 1)
+                choose(activity, activity.getString(R.string.ml_cal_week_hours_to), ends.map { "$it:00" }, current) { e ->
+                    view.updateConfig { it.weekFrom = from; it.weekTo = ends[e] }
+                    then()
+                }
+            }
+        }
     }
 
     private fun colorLabel(activity: Activity, color: Int) =

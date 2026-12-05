@@ -976,6 +976,8 @@ class CalendarWidgetView(
         weekGrid.weekStart = monday
         weekGrid.items = items
         weekGrid.zoom = config.weekZoom
+        weekGrid.fixedFirst = config.weekFrom
+        weekGrid.fixedLast = config.weekTo
         weekGrid.textColor = config.text(CalendarText.TITLE).color.takeIf { it != 0 } ?: primary
         weekGrid.typeface = FontManager.typeface(activity, config.text(CalendarText.TITLE).font) ?: Typeface.DEFAULT
         weekGrid.maxTextSp = (config.text(CalendarText.TITLE).sizeSp * 0.6f).coerceIn(7f, 12f)

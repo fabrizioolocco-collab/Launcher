@@ -50,6 +50,9 @@ class WeekGridView(context: Context) : View(context) {
     var weekStart = 0
     var items: List<Item> = emptyList()
     var zoom = 1f
+    /** Hours chosen in the settings (from, to); -1: 8-20, widened to whatever the week has. */
+    var fixedFirst = -1
+    var fixedLast = -1
     var textColor = Color.WHITE
     var typeface: Typeface = Typeface.DEFAULT
     /** Largest text size of the blocks, in sp (they shrink from here to fit). */
@@ -97,8 +100,13 @@ class WeekGridView(context: Context) : View(context) {
         colW = ((w - gutter) / 7f).coerceAtLeast(1f)
         // Hours: 8-20, widened to whatever the week has
         val timed = items.filter { !it.allDay }
-        firstHour = min(DEFAULT_FIRST, timed.minOfOrNull { floor(it.startMin / 60f).toInt() } ?: DEFAULT_FIRST).coerceIn(0, 23)
-        lastHour = max(DEFAULT_LAST, timed.maxOfOrNull { ceil(it.endMin / 60f).toInt() } ?: DEFAULT_LAST).coerceIn(firstHour + 1, 24)
+        if (fixedFirst in 0..23 && fixedLast > fixedFirst) {
+            firstHour = fixedFirst
+            lastHour = fixedLast.coerceAtMost(24)
+        } else {
+            firstHour = min(DEFAULT_FIRST, timed.minOfOrNull { floor(it.startMin / 60f).toInt() } ?: DEFAULT_FIRST).coerceIn(0, 23)
+            lastHour = max(DEFAULT_LAST, timed.maxOfOrNull { ceil(it.endMin / 60f).toInt() } ?: DEFAULT_LAST).coerceIn(firstHour + 1, 24)
+        }
         layoutBand()
         layoutBlocks()
         val h = headerH + bandH + (lastHour - firstHour) * hourH + dp(6f)

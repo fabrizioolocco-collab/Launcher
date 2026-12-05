@@ -51,6 +51,9 @@ class CalendarWidgetConfig {
     var weekView = false
     /** How stretched the hours of the week grid are (pinch). */
     var weekZoom = 1f
+    /** Hours of the week grid, from / to (e.g. 5-23); -1: automatic (8-20, widened to the week's events). */
+    var weekFrom = -1
+    var weekTo = -1
     /** Current time before the date. */
     var showClock = true
     /** "SAB 17 OTT" instead of "SABATO, 17 OTTOBRE". */
@@ -110,6 +113,8 @@ class CalendarWidgetConfig {
         .put("wk", showWeek)
         .put("wv", weekView)
         .put("wz", weekZoom.toDouble())
+        .put("wf", weekFrom)
+        .put("wt", weekTo)
         .put("clk", showClock)
         .put("sd", shortDate)
         .put("pf", progressFill)
@@ -186,6 +191,9 @@ class CalendarWidgetConfig {
             showWeek = o.optBoolean("wk", true)
             weekView = o.optBoolean("wv", false)
             weekZoom = o.optDouble("wz", 1.0).toFloat().coerceIn(WeekGridView.MIN_ZOOM, WeekGridView.MAX_ZOOM)
+            weekFrom = o.optInt("wf", -1).coerceIn(-1, 23)
+            weekTo = o.optInt("wt", -1).coerceIn(-1, 24)
+            if (weekFrom < 0 || weekTo <= weekFrom) { weekFrom = -1; weekTo = -1 }
             showClock = o.optBoolean("clk", true)
             shortDate = o.optBoolean("sd", false)
             progressFill = o.optInt("pf", 0)
