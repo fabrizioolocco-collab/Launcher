@@ -227,18 +227,85 @@ object CalendarEvents {
         start(context, Intent(Intent.ACTION_VIEW, uri.build()))
     }
 
-    /** New event on [day]: at the next hour when it's today, at 9:00 otherwise. */
+    /** New event on [day], in the launcher's own editor: at the next hour when it's today, at 9:00 otherwise. */
     fun addEvent(context: Context, day: Int) {
-        val now = System.currentTimeMillis()
-        val begin = if (day == julianDay(now)) Calendar.getInstance().apply {
-            add(Calendar.HOUR_OF_DAY, 1)
-            set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis else dayStart(day) + 9 * 3_600_000L
-        start(
-            context,
-            Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
-                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin + 3_600_000L)
-        )
+        val startMin = if (day == julianDay(System.currentTimeMillis())) (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) + 1).coerceAtMost(23) * 60 else 9 * 60
+        app.olauncher.ui.calendar.EventEditActivity.create(context, day, startMin, startMin + 60)
     }
+
+    fun canWrite(context: Context) =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    /** The calendars events can be added to (not the read-only ones, e.g. holidays), by account. Blocking. */
+    fun writableCalendars(context: Context): List<CalendarInfo> {
+        if (!hasPermission(context)) return emptyList()
+        val list = mutableListOf<CalendarInfo>()
+        try {
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(
+                    CalendarContract.Calendars._ID,
+                    CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Calendars.ACCOUNT_NAME,
+                    CalendarContract.Calendars.CALENDAR_COLOR,
+                    CalendarContract.Calendars.VISIBLE,
+                ),
+                "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}", null, null
+            )?.use { c ->
+                while (c.moveToNext()) list += CalendarInfo(
+                    id = c.getLong(0),
+                    name = c.getString(1).orEmpty(),
+                    account = c.getString(2).orEmpty(),
+                    color = c.getInt(3),
+                    visible = c.getInt(4) == 1,
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return list.sortedWith(compareBy({ it.account.lowercase() }, { it.name.lowercase() }))
+    }
+
+    /**
+     * Adds an event to [calendarId]. Timed: [begin] / [end] in millis. All day: [begin] / [end] are
+     * the UTC midnights of the first day and of the day after the last. [rrule] empty: no repetition;
+     * [reminder] minutes before, below 0: none. Returns the event's id, null when it failed. Blocking.
+     */
+    fun insertEvent(
+        context: Context, calendarId: Long, title: String, location: String, notes: String,
+        begin: Long, end: Long, allDay: Boolean, rrule: String, reminder: Int,
+    ): Long? {
+        if (!canWrite(context)) return null
+        return try {
+            val values = android.content.ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, calendarId)
+                put(CalendarContract.Events.TITLE, title)
+                if (location.isNotBlank()) put(CalendarContract.Events.EVENT_LOCATION, location)
+                if (notes.isNotBlank()) put(CalendarContract.Events.DESCRIPTION, notes)
+                put(CalendarContract.Events.DTSTART, begin)
+                put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
+                put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else TimeZone.getDefault().id)
+                if (rrule.isEmpty()) put(CalendarContract.Events.DTEND, end)
+                else {
+                    // A repeating event has a duration instead of an end
+                    put(CalendarContract.Events.RRULE, rrule)
+                    put(CalendarContract.Events.DURATION, if (allDay) "P${((end - begin) / DAY_MS).coerceAtLeast(1)}D" else "P${((end - begin) / 1000).coerceAtLeast(0)}S")
+                }
+                put(CalendarContract.Events.HAS_ALARM, if (reminder >= 0) 1 else 0)
+            }
+            val id = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)?.let { ContentUris.parseId(it) } ?: return null
+            if (reminder >= 0) context.contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, android.content.ContentValues().apply {
+                put(CalendarContract.Reminders.EVENT_ID, id)
+                put(CalendarContract.Reminders.MINUTES, reminder)
+                put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+            })
+            id
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    /** UTC midnight of Julian day [day] (the times of an all-day event). */
+    fun utcDay(day: Int) = (day - EPOCH_JULIAN_DAY) * DAY_MS
 }

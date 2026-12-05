@@ -1396,4 +1396,35 @@
     <string name="ml_pt_replace">Replace</string>
     <string name="ml_pt_copied">Copied</string>
     <string name="ml_pt_system">The user\'s message is a text selected on their phone. %1$s Unless asked to translate, keep the language of the text. Answer with one single version of the resulting text only, never alternatives or variants: no introduction, no quotes, no comments, no Markdown.</string>
+    <string name="ml_ev_add">Add</string>
+    <string name="ml_ev_title">Title</string>
+    <string name="ml_ev_location">Location</string>
+    <string name="ml_ev_starts">Starts</string>
+    <string name="ml_ev_ends">Ends</string>
+    <string name="ml_ev_until">End repeat</string>
+    <string name="ml_ev_until_date">On a date…</string>
+    <string name="ml_ev_repeat_2weeks">Every 2 weeks</string>
+    <string name="ml_ev_calendar">Calendar</string>
+    <string name="ml_ev_no_calendar">No calendar to add events to</string>
+    <string name="ml_ev_alert">Alert</string>
+    <string name="ml_ev_alert_at_time">At time of event</string>
+    <string name="ml_ev_alert_minutes">%1$d minutes before</string>
+    <plurals name="ml_ev_alert_hours">
+        <item quantity="one">%1$d hour before</item>
+        <item quantity="other">%1$d hours before</item>
+    </plurals>
+    <plurals name="ml_ev_alert_days">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="ml_ev_alert_days_before">
+        <item quantity="one">%1$d day before, at 9:00</item>
+        <item quantity="other">%1$d days before, at 9:00</item>
+    </plurals>
+    <string name="ml_ev_notes">Notes</string>
+    <string name="ml_ev_permission">Allow access to the calendar to add events</string>
+    <string name="ml_ev_end_before">The end is before the start</string>
+    <string name="ml_ev_failed">Couldn\'t add the event</string>
+    <string name="ml_ev_added">Event added</string>
+    <string name="ml_ev_draft_hint">Drag to move, drag the edges to change the length, tap to confirm</string>
 </resources>

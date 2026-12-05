@@ -132,6 +132,10 @@ class CalendarWidgetView(
     private val weekGrid = WeekGridView(activity).apply {
         onDayTap = { day -> showDay(day) }
         onZoomed = { z -> updateConfig { it.weekZoom = z } }
+        onDraftConfirm = { day, start, end ->
+            clearDraft()
+            app.olauncher.ui.calendar.EventEditActivity.create(activity, day, start, end)
+        }
     }
     private val clockText = text(CalendarText.CLOCK).apply {
         maxLines = 1
@@ -1339,6 +1343,31 @@ class CalendarWidgetView(
         header.addView(weekText)
         header.addView(headerSpacer, LinearLayout.LayoutParams(0, 1, 1f))
         buttons.filter { it !in left }.forEach { header.addView(it) }
+    }
+
+    /**
+     * The long press adds instead of moving the widget (the simplified view, where it stays put):
+     * on the hours of the week it starts a new event there, to drag into place; elsewhere it's the
+     * menu of [showQuickAdd].
+     */
+    var quickAdd = false
+        set(value) {
+            field = value
+            touch.claim = if (value) { x: Float, y: Float -> startDraft(x, y) } else null
+        }
+
+    private var draftHintShown = false
+
+    private fun startDraft(rawX: Float, rawY: Float): Boolean {
+        if (!config.weekView || !weekGrid.isAttachedToWindow) return false
+        val pos = IntArray(2)
+        weekGrid.getLocationOnScreen(pos)
+        if (!weekGrid.beginDraft(rawX - pos[0], rawY - pos[1])) return false
+        if (!draftHintShown) {
+            draftHintShown = true
+            activity.showToast(activity.getString(R.string.ml_ev_draft_hint), android.widget.Toast.LENGTH_LONG)
+        }
+        return true
     }
 
     /** The day under a point of the screen: a column of the week grid, the day of the list it is in, else the day shown. */

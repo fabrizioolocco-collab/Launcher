@@ -48,6 +48,11 @@ class WeekGridView(context: Context) : View(context) {
     )
 
     var weekStart = 0
+        set(value) {
+            // Another week: the event being placed is gone with the one it was on
+            if (field != value) draft = null
+            field = value
+        }
     var items: List<Item> = emptyList()
     var zoom = 1f
     /** Hours chosen in the settings (from, to); -1: 8-20, widened to whatever the week has. */
@@ -60,6 +65,29 @@ class WeekGridView(context: Context) : View(context) {
     var onDayTap: (Int) -> Unit = {}
     /** Called at the end of a pinch with the new zoom (to keep it). */
     var onZoomed: (Float) -> Unit = {}
+
+    /**
+     * A new event being placed, like on the iPhone's week: born from a long press ([beginDraft]),
+     * dragged to move it (also to another day), by its top or bottom edge to change when it starts
+     * or ends, tapped to confirm ([onDraftConfirm]: day, start and end minute), dropped by a tap elsewhere.
+     */
+    class Draft(var day: Int, var startMin: Int, var endMin: Int)
+
+    var draft: Draft? = null
+        private set
+    var draftColor = 0xFF3D8BFF.toInt()
+    var onDraftConfirm: (Int, Int, Int) -> Unit = { _, _, _ -> }
+    /** True while a finger is moving the draft: the gesture is not a swipe or a scroll. */
+    var draftDragging = false
+        private set
+
+    fun clearDraft() {
+        if (draft == null) return
+        draft = null
+        draftMode = DRAFT_NONE
+        draftDragging = false
+        invalidate()
+    }
 
     private val density = resources.displayMetrics.density
     private val scaled = resources.displayMetrics.scaledDensity
@@ -203,6 +231,17 @@ class WeekGridView(context: Context) : View(context) {
         }
     }
 
+    private fun draftRect(d: Draft): RectF {
+        val i = (d.day - weekStart).coerceIn(0, 6)
+        return RectF(colLeft(i), minuteY(d.startMin), colLeft(i) + colW - gap, minuteY(d.endMin))
+    }
+
+    /** The minute of the day at [y], on the quarter of an hour. */
+    private fun minuteAt(y: Float): Int {
+        val minute = firstHour * 60 + ((y - headerH - bandH) / hourH * 60f)
+        return (Math.round(minute / SNAP) * SNAP).coerceIn(firstHour * 60, lastHour * 60)
+    }
+
     private fun minuteY(minute: Int) = headerH + bandH + (minute.coerceIn(firstHour * 60, lastHour * 60) - firstHour * 60) / 60f * hourH
 
     /** Dark text on light colors, white on dark ones. */
@@ -266,6 +305,8 @@ class WeekGridView(context: Context) : View(context) {
         }
         blockLayouts.forEach { (r, item, layout) -> drawBlock(canvas, r, item, layout, pad) }
 
+        draft?.takeIf { it.day - weekStart in 0..6 }?.let { drawDraft(canvas, it) }
+
         // Now
         val todayIndex = today - weekStart
         if (todayIndex in 0..6) {
@@ -293,9 +334,154 @@ class WeekGridView(context: Context) : View(context) {
         canvas.restore()
     }
 
+    private fun clock(minute: Int) = String.format(Locale.getDefault(), "%d:%02d", minute / 60, minute % 60)
+
+    /** The draft: a tinted block with its border, a knob on each edge and its times. */
+    private fun drawDraft(canvas: Canvas, d: Draft) {
+        val r = draftRect(d)
+        val color = draftColor or 0xFF000000.toInt()
+        fill.style = Paint.Style.FILL
+        fill.color = ColorUtils.setAlphaComponent(color, 0x99)
+        canvas.drawRoundRect(r, dp(4f), dp(4f), fill)
+        fill.style = Paint.Style.STROKE
+        fill.strokeWidth = dp(1.5f)
+        fill.color = color
+        canvas.drawRoundRect(r, dp(4f), dp(4f), fill)
+        fill.style = Paint.Style.FILL
+        // Knobs: top on the left, bottom on the right
+        val knob = dp(4.5f)
+        listOf(r.left + dp(7f) to r.top, r.right - dp(7f) to r.bottom).forEach { (x, y) ->
+            fill.color = Color.WHITE
+            canvas.drawCircle(x, y, knob, fill)
+            fill.style = Paint.Style.STROKE
+            fill.color = color
+            canvas.drawCircle(x, y, knob, fill)
+            fill.style = Paint.Style.FILL
+        }
+        // Start and end, in the block when there's room, else just the start
+        text.typeface = Typeface.create(typeface, Typeface.BOLD)
+        text.textSize = 9f * scaled
+        text.color = contrast(color)
+        text.textAlign = Paint.Align.CENTER
+        val cx = r.centerX()
+        if (r.height() > text.textSize * 2.6f) {
+            canvas.drawText(clock(d.startMin), cx, r.centerY() - dp(1f), text)
+            canvas.drawText(clock(d.endMin), cx, r.centerY() + text.textSize, text)
+        } else if (r.height() > text.textSize * 1.2f) canvas.drawText(clock(d.startMin), cx, r.centerY() + text.textSize * 0.36f, text)
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = typeface
+    }
+
     // ---------------------------------------------------------------- touch
 
     private var pinching = false
+
+    private var draftMode = DRAFT_NONE
+    private var draftDownX = 0f
+    private var draftDownY = 0f
+    /** The draft when the finger came down on it. */
+    private var draftFromStart = 0
+    private var draftFromEnd = 0
+    /** This gesture began with a draft on screen (so it is never a tap on an event or a day). */
+    private var draftGesture = false
+    private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+
+    /**
+     * A long press at ([x], [y]) (this view's coordinates): when it is on the hours of a day and not
+     * on an event, a one hour draft starts there and the finger still down moves it. False otherwise.
+     */
+    fun beginDraft(x: Float, y: Float): Boolean {
+        val gridTop = headerH + bandH
+        val day = dayAt(x) ?: return false
+        if (pinching || multiTouch || y < gridTop || y > gridTop + (lastHour - firstHour) * hourH) return false
+        if (placed.any { it.first.contains(x, y) }) return false
+        val start = minuteAt(y - hourH / 4).coerceAtMost(lastHour * 60 - 60).coerceAtLeast(firstHour * 60)
+        val d = Draft(day, start, (start + 60).coerceAtMost(lastHour * 60))
+        draft = d
+        draftGesture = true
+        draftBorn = true
+        draftMoved = false
+        grabDraft(DRAFT_MOVE, x, y, d)
+        // The finger went down before the draft was there: no tap from this gesture
+        val cancel = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_CANCEL, x, y, 0)
+        taps.onTouchEvent(cancel)
+        cancel.recycle()
+        invalidate()
+        return true
+    }
+
+    private fun grabDraft(mode: Int, x: Float, y: Float, d: Draft) {
+        draftMode = mode
+        draftDownX = x
+        draftDownY = y
+        draftFromStart = d.startMin
+        draftFromEnd = d.endMin
+        parent?.requestDisallowInterceptTouchEvent(true)
+    }
+
+    private var draftMoved = false
+
+    /** Which part of the draft is at ([x], [y]): an edge (a bit beyond it too), the body, or nothing. */
+    private fun draftPart(d: Draft, x: Float, y: Float): Int {
+        val r = draftRect(d)
+        val reach = dp(18f)
+        if (d.day - weekStart !in 0..6 || x < r.left - dp(6f) || x > r.right + dp(6f) || y < r.top - reach || y > r.bottom + reach) return DRAFT_NONE
+        val edge = min(dp(12f), r.height() / 4)
+        return when {
+            y < r.top + edge -> DRAFT_TOP
+            y > r.bottom - edge -> DRAFT_BOTTOM
+            else -> DRAFT_MOVE
+        }
+    }
+
+    /** The touches while a draft is on screen. */
+    private fun draftTouch(event: MotionEvent, d: Draft) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                draftMoved = false
+                val part = draftPart(d, event.x, event.y)
+                if (part != DRAFT_NONE) grabDraft(part, event.x, event.y, d) else draftMode = DRAFT_NONE
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (!draftMoved && (kotlin.math.abs(event.x - draftDownX) > slop || kotlin.math.abs(event.y - draftDownY) > slop)) draftMoved = true
+                if (draftMode == DRAFT_NONE || !draftMoved) return
+                draftDragging = true
+                val shift = Math.round((event.y - draftDownY) / hourH * 60f / SNAP) * SNAP
+                val lo = firstHour * 60
+                val hi = lastHour * 60
+                when (draftMode) {
+                    DRAFT_MOVE -> {
+                        val length = draftFromEnd - draftFromStart
+                        d.startMin = (draftFromStart + shift).coerceIn(lo, (hi - length).coerceAtLeast(lo))
+                        d.endMin = d.startMin + length
+                        dayAt(event.x.coerceIn(gutter, colLeft(7) - gap - 1f))?.let { d.day = it }
+                    }
+                    DRAFT_TOP -> d.startMin = (draftFromStart + shift).coerceIn(lo, d.endMin - SNAP)
+                    DRAFT_BOTTOM -> d.endMin = (draftFromEnd + shift).coerceIn(d.startMin + SNAP, hi)
+                }
+                invalidate()
+            }
+
+            MotionEvent.ACTION_UP -> {
+                val mode = draftMode
+                draftMode = DRAFT_NONE
+                draftDragging = false
+                if (!draftMoved && !draftBorn) {
+                    // A tap: on the draft confirms it, elsewhere drops it
+                    if (mode != DRAFT_NONE) onDraftConfirm(d.day, d.startMin, d.endMin) else clearDraft()
+                }
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                draftMode = DRAFT_NONE
+                draftDragging = false
+            }
+        }
+    }
+
+    /** The draft was born in this gesture (lifting the finger then is not a tap on it). */
+    private var draftBorn = false
 
     private val scaler = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScaleBegin(d: ScaleGestureDetector): Boolean {
@@ -355,6 +541,9 @@ class WeekGridView(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 pinching = false
                 multiTouch = false
+                draftBorn = false
+                draftDragging = false
+                draftGesture = draft != null
             }
 
             MotionEvent.ACTION_POINTER_DOWN -> if (!multiTouch) {
@@ -368,6 +557,12 @@ class WeekGridView(context: Context) : View(context) {
             }
         }
         scaler.onTouchEvent(event)
+        val d = draft
+        if (d != null || draftGesture) {
+            // With a draft on screen the single finger is for it; two fingers still pinch
+            if (d != null && !multiTouch && !scaler.isInProgress) draftTouch(event, d)
+            return true
+        }
         if (!multiTouch && event.pointerCount == 1 && !scaler.isInProgress) taps.onTouchEvent(event)
         return true
     }
@@ -382,5 +577,11 @@ class WeekGridView(context: Context) : View(context) {
         const val MIN_ZOOM = 0.6f
         const val MAX_ZOOM = 5f
         private const val NOW_COLOR = 0xFFEF5350.toInt()
+        /** The draft moves by quarters of an hour. */
+        private const val SNAP = 15
+        private const val DRAFT_NONE = 0
+        private const val DRAFT_MOVE = 1
+        private const val DRAFT_TOP = 2
+        private const val DRAFT_BOTTOM = 3
     }
 }

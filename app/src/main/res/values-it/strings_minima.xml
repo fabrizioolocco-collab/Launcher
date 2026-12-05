@@ -1393,4 +1393,35 @@
     <string name="ml_pt_replace">Sostituisci</string>
     <string name="ml_pt_copied">Copiato</string>
     <string name="ml_pt_system">Il messaggio dell\'utente è un testo selezionato sul suo telefono. %1$s Salvo che ti si chieda di tradurlo, mantieni la lingua del testo. Rispondi solo con una sola versione del testo risultante, mai alternative o varianti: niente introduzioni, virgolette, commenti o Markdown.</string>
+    <string name="ml_ev_add">Aggiungi</string>
+    <string name="ml_ev_title">Titolo</string>
+    <string name="ml_ev_location">Luogo</string>
+    <string name="ml_ev_starts">Inizio</string>
+    <string name="ml_ev_ends">Fine</string>
+    <string name="ml_ev_until">Fine ripetizione</string>
+    <string name="ml_ev_until_date">In una data…</string>
+    <string name="ml_ev_repeat_2weeks">Ogni 2 settimane</string>
+    <string name="ml_ev_calendar">Calendario</string>
+    <string name="ml_ev_no_calendar">Nessun calendario a cui aggiungere eventi</string>
+    <string name="ml_ev_alert">Avviso</string>
+    <string name="ml_ev_alert_at_time">All\'ora dell\'evento</string>
+    <string name="ml_ev_alert_minutes">%1$d minuti prima</string>
+    <plurals name="ml_ev_alert_hours">
+        <item quantity="one">%1$d ora prima</item>
+        <item quantity="other">%1$d ore prima</item>
+    </plurals>
+    <plurals name="ml_ev_alert_days">
+        <item quantity="one">%1$d giorno prima</item>
+        <item quantity="other">%1$d giorni prima</item>
+    </plurals>
+    <plurals name="ml_ev_alert_days_before">
+        <item quantity="one">%1$d giorno prima, alle 9:00</item>
+        <item quantity="other">%1$d giorni prima, alle 9:00</item>
+    </plurals>
+    <string name="ml_ev_notes">Note</string>
+    <string name="ml_ev_permission">Consenti l\'accesso al calendario per aggiungere eventi</string>
+    <string name="ml_ev_end_before">La fine è prima dell\'inizio</string>
+    <string name="ml_ev_failed">Impossibile aggiungere l\'evento</string>
+    <string name="ml_ev_added">Evento aggiunto</string>
+    <string name="ml_ev_draft_hint">Trascina per spostare, trascina i bordi per allungare o accorciare, tocca per confermare</string>
 </resources>

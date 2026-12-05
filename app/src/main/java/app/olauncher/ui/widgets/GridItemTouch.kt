@@ -27,6 +27,12 @@ interface GridItemListener {
 class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = null) {
 
     var listener: GridItemListener? = null
+    /**
+     * Asked at the long press, with where on the screen the finger is: true when something inside
+     * the item takes it for itself (e.g. the calendar's week starts a new event there); the item
+     * then neither moves nor opens its menu, and the gesture goes on to its children.
+     */
+    var claim: ((Float, Float) -> Boolean)? = null
 
     private val touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop
     private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
@@ -45,6 +51,10 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
 
     private val longPressRunnable = Runnable {
         if (view.parent != null && view.hasWindowFocus()) {
+            if (claim?.invoke(downRawX, downRawY) == true) {
+                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                return@Runnable
+            }
             longPressed = true
             dragging = false
             locked = HomeLock.isOn(view.context)

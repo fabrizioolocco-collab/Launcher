@@ -277,7 +277,8 @@ class EssentialHome(
                     marginStart = 16.dpToPx()
                     marginEnd = 16.dpToPx()
                 })
-                // A long press opens its settings (on home the widgets' controller does it; here it can't move)
+                // It can't move here: a long press adds (a new event dragged into place on the week, else a menu)
+                it.quickAdd = true
                 it.touch.listener = object : app.olauncher.ui.widgets.GridItemListener {
                     override fun onLongPress(view: View) {}
                     override fun onDrag(view: View, dx: Float, dy: Float, rawY: Float) {}

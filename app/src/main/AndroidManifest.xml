@@ -49,6 +49,8 @@
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
     <!--Calendar widget on home: reads the events of the phone's calendars-->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- New events from the calendar widget's own editor -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!--Home search: contacts and files on the phone-->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission
@@ -466,6 +468,11 @@
             android:label="@string/ml_todo_app"
             android:launchMode="singleTask"
             android:taskAffinity="app.minimalauncher.todo" />
+        <activity
+            android:name=".ui.calendar.EventEditActivity"
+            android:exported="false"
+            android:label="@string/ml_cal_new_event"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.todo.TodoEditActivity"
             android:exported="false"
