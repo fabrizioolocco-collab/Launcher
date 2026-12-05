@@ -76,6 +76,8 @@ class CalendarWidgetConfig {
     var transparentText = TEXT_WHITE
     /** Shadow behind the texts in [transparent] mode, to read them on any wallpaper. */
     var transparentShadow = SHADOW_SOFT
+    /** In the simplified view the calendar stays open under the clock instead of hiding until the clock is tapped. */
+    var essentialAlwaysOpen = false
     /** The next hours' weather under the header (opens the Weather app). */
     var showWeather = true
     /** The battery as the first cell of the weather row. */
@@ -123,6 +125,7 @@ class CalendarWidgetConfig {
         .put("tr", transparent)
         .put("trc", transparentText)
         .put("trs", transparentShadow)
+        .put("eao", essentialAlwaysOpen)
         .put("wx", showWeather)
         .put("bat", showBattery)
         .put("tdf", todoFilter)
@@ -198,6 +201,7 @@ class CalendarWidgetConfig {
             transparent = o.optBoolean("tr", false)
             transparentText = o.optInt("trc", TEXT_WHITE).coerceIn(0, 2)
             transparentShadow = o.optInt("trs", SHADOW_SOFT).coerceIn(0, 2)
+            essentialAlwaysOpen = o.optBoolean("eao", false)
             showWeather = o.optBoolean("wx", true)
             showBattery = o.optBoolean("bat", true)
             todoFilter = o.optInt("tdf", if (o.optBoolean("td", true)) TODO_SHOW_ALL else TODO_HIDE_ALL).coerceIn(0, 2)

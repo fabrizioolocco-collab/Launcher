@@ -195,6 +195,7 @@ class EssentialHome(
             setHidden(true)
             onState(REST)
             renderButton()
+            if (alwaysOpen()) openCalendar(animate = false)
         } else {
             layer.visibility = View.GONE
             setHidden(false)
@@ -250,7 +251,11 @@ class EssentialHome(
         app.olauncher.data.HomeWidgetsRepository(context).load()
             .firstOrNull { it.builtin == app.olauncher.ui.widgets.CalendarWidgetView.KIND }?.appWidgetId ?: OWN_CALENDAR_ID
 
-    private fun openCalendar() {
+    /** The calendar's settings ask to keep it open here (otherwise it shows only after a tap on the clock). */
+    private fun alwaysOpen(): Boolean =
+        app.olauncher.data.CalendarWidgetRepository(context).load(calendarWidgetId()).essentialAlwaysOpen
+
+    private fun openCalendar(animate: Boolean = true) {
         val activity = context as? android.app.Activity ?: return
         val id = calendarWidgetId()
         val view = calendar?.takeIf { it.widgetId == id } ?: run {
@@ -272,9 +277,10 @@ class EssentialHome(
         }
         calendarOpen = true
         view.visibility = View.VISIBLE
-        view.alpha = 0f
+        view.animate().cancel()
+        view.alpha = if (animate) 0f else 1f
         place()
-        view.animate().alpha(1f).setDuration(200).start()
+        if (animate) view.animate().alpha(1f).setDuration(200).start()
     }
 
     private fun closeCalendar(animate: Boolean) {
@@ -322,6 +328,7 @@ class EssentialHome(
         face.view.alpha = if (animate) 0f else 1f
         if (animate) face.view.animate().alpha(1f).setDuration(200).start()
         renderButton()
+        if (alwaysOpen()) openCalendar(animate)
     }
 
     private fun restartTime() {

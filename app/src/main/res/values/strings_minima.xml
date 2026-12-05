@@ -811,6 +811,7 @@
     <string name="ml_cal_show_weather">Weather in the header</string>
     <string name="ml_w_sunrise">Sunrise %1$s · sunset %2$s</string>
     <string name="ml_cal_card">Card with a border</string>
+    <string name="ml_cal_essential_always">Simplified view: calendar always visible (off: hidden until the clock is tapped)</string>
     <string name="ml_cal_transparent">Transparent: texts on the wallpaper, no card</string>
     <string name="ml_cal_transparent_text">Transparent text color: %s</string>
     <string name="ml_cal_transparent_text_title">Text color (transparent)</string>

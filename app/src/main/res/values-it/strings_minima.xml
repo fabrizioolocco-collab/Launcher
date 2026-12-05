@@ -808,6 +808,7 @@
     <string name="ml_cal_show_weather">Meteo nell\'intestazione</string>
     <string name="ml_w_sunrise">Alba %1$s · tramonto %2$s</string>
     <string name="ml_cal_card">Scheda con bordo</string>
+    <string name="ml_cal_essential_always">Vista semplificata: calendario sempre visibile (spento: nascosto finché non tocchi l\'ora)</string>
     <string name="ml_cal_transparent">Trasparente: testo sullo sfondo, senza riquadro</string>
     <string name="ml_cal_transparent_text">Colore testo trasparente: %s</string>
     <string name="ml_cal_transparent_text_title">Colore del testo (trasparente)</string>

@@ -133,6 +133,7 @@ object CalendarWidgetSettings {
                 },
                 toggle(R.string.ml_cal_show_weather, c.showWeather) { cfg, v -> cfg.showWeather = v },
                 toggle(R.string.ml_cal_show_battery, c.showBattery) { cfg, v -> cfg.showBattery = v },
+                toggle(R.string.ml_cal_essential_always, c.essentialAlwaysOpen) { cfg, v -> cfg.essentialAlwaysOpen = v },
                 toggle(R.string.ml_cal_transparent, c.transparent) { cfg, v -> cfg.transparent = v },
                 MenuEntry(activity.getString(R.string.ml_cal_transparent_text, textNames[c.transparentText])) {
                     choose(activity, activity.getString(R.string.ml_cal_transparent_text_title), textNames, c.transparentText) { i ->
