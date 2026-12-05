@@ -22,6 +22,7 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 
 /** One hour of the forecast. Times are epoch millis. */
 class WeatherHour(
@@ -57,13 +58,23 @@ class WeatherDay(
 )
 
 /** A place chosen in the Weather app (searched by name), besides the phone's own position. */
-data class WeatherCity(val name: String, val area: String, val lat: Double, val lon: Double) {
+data class WeatherCity(
+    val name: String,
+    val area: String,
+    val lat: Double,
+    val lon: Double,
+    /** Metres above the sea (from the search; NaN when unknown): the forecast is corrected for it. */
+    val elevation: Double = Double.NaN,
+) {
     val key get() = String.format(Locale.US, "%.2f,%.2f", lat, lon)
-    val label get() = if (area.isBlank()) name else "$name  ·  $area"
+    val label get() = listOfNotNull(name, area.takeIf { it.isNotBlank() }, elevation.takeIf { !it.isNaN() }?.let { "${it.roundToInt()} m" })
+        .joinToString("  ·  ")
     fun toJson(): JSONObject = JSONObject().put("n", name).put("a", area).put("lat", lat).put("lon", lon)
+        .apply { if (!elevation.isNaN()) put("el", elevation) }
 
     companion object {
-        fun fromJson(o: JSONObject) = WeatherCity(o.optString("n"), o.optString("a"), o.optDouble("lat"), o.optDouble("lon"))
+        fun fromJson(o: JSONObject) =
+            WeatherCity(o.optString("n"), o.optString("a"), o.optDouble("lat"), o.optDouble("lon"), o.optDouble("el", Double.NaN))
     }
 }
 
@@ -203,15 +214,17 @@ object WeatherRepository {
     /** The forecast of [city] (another place than the phone's): from the last hour, else downloaded; null if it can't be had. */
     suspend fun forCity(context: Context, city: WeatherCity, force: Boolean = false): Forecast? {
         val ctx = context.applicationContext
-        val kept = synchronized(cityForecasts) { cityForecasts[city.key] }
+        // The height is part of it: the same place found again with its height is a new forecast
+        val cacheKey = "${city.key}@${city.elevation}"
+        val kept = synchronized(cityForecasts) { cityForecasts[cacheKey] }
         if (!force && kept != null && kept.fetched > System.currentTimeMillis() - MAX_AGE) return kept
         return withContext(Dispatchers.IO) {
             try {
-                val json = JSONObject(httpGet(ctx, forecastUrl(city.lat, city.lon)))
+                val json = JSONObject(httpGet(ctx, forecastUrl(city.lat, city.lon, city.elevation)))
                 json.put("fetched", System.currentTimeMillis())
                 json.put("place", city.name)
                 parse(json).also {
-                    synchronized(cityForecasts) { cityForecasts[city.key] = it }
+                    synchronized(cityForecasts) { cityForecasts[cacheKey] = it }
                     cityError = null
                 }
             } catch (e: Exception) {
@@ -232,7 +245,7 @@ object WeatherRepository {
             if (!o.has("latitude") || !o.has("longitude")) return@mapNotNull null
             val area = listOf(o.optString("admin2"), o.optString("admin1"), o.optString("country"))
                 .filter { it.isNotBlank() && it != o.optString("name") }.distinct().joinToString(", ")
-            WeatherCity(o.optString("name"), area, o.getDouble("latitude"), o.getDouble("longitude"))
+            WeatherCity(o.optString("name"), area, o.getDouble("latitude"), o.getDouble("longitude"), o.optDouble("elevation", Double.NaN))
         }
     }
 
@@ -254,8 +267,10 @@ object WeatherRepository {
 
     fun isFavorite(context: Context, city: WeatherCity) = favoriteCities(context).any { it.key == city.key }
 
-    private fun forecastUrl(lat: Double, lon: Double) =
+    /** [elevation] in metres when known (a place searched by name), so the temperatures are those of the place's height. */
+    private fun forecastUrl(lat: Double, lon: Double, elevation: Double = Double.NaN) =
         "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+                (if (elevation.isNaN()) "" else "&elevation=${elevation.roundToInt()}") +
                 "&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,is_day," +
                 "wind_speed_10m,wind_direction_10m,pressure_msl,cloud_cover,relative_humidity_2m,dew_point_2m,uv_index" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max," +

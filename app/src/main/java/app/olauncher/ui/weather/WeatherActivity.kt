@@ -216,6 +216,12 @@ class WeatherActivity : AppCompatActivity() {
         loading = false
         refreshButton.alpha = 1f
         city = place
+        // A favourite saved before the height was known: found again, it takes the new data
+        if (place != null && !place.elevation.isNaN()) {
+            val favorites = WeatherRepository.favoriteCities(this)
+            if (favorites.any { it.key == place.key && it != place })
+                WeatherRepository.setFavoriteCities(this, favorites.map { if (it.key == place.key) place else it })
+        }
         forecast = if (place == null) WeatherRepository.cached(this) else null
         hoursX = 0
         pendingColumn = -1
