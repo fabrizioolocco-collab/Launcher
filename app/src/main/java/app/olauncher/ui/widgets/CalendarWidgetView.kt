@@ -1117,7 +1117,18 @@ class CalendarWidgetView(
             MenuEntry(activity.getString(R.string.ml_goal_title)) { GoalCounterDialog.show(activity, widgetId) { goalCounter.reload() } },
             MenuEntry(activity.getString(if (config.weekView) R.string.ml_cal_day_view else R.string.ml_cal_week_view)) { toggleWeek() },
             MenuEntry(activity.getString(R.string.ml_cal_settings)) { CalendarWidgetSettings.show(activity, this@CalendarWidgetView, scope) },
+            MenuEntry(activity.getString(R.string.ml_garmin_title)) { showGarmin() },
         ))
+    }
+
+    /** The link with the Garmin watch app, as it stands now: to see where it stops when the watch gets nothing. */
+    private fun showGarmin() {
+        activity.showMenuDialog(activity.getString(R.string.ml_garmin_title),
+            app.olauncher.helper.GarminBridge.status().map { (label, value) -> MenuEntry("$label: $value") } +
+                MenuEntry(activity.getString(R.string.ml_garmin_retry)) {
+                    app.olauncher.helper.GarminBridge.retry()
+                    postDelayed({ if (isAttachedToWindow) showGarmin() }, 1500)
+                })
     }
 
     /** Jumps the widget to a day picked on a calendar (back to today as usual: double tap, or a touch outside). */

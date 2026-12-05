@@ -1427,4 +1427,6 @@
     <string name="ml_ev_failed">Couldn\'t add the event</string>
     <string name="ml_ev_added">Event added</string>
     <string name="ml_ev_draft_hint">Drag to move, drag the edges to change the length, tap to confirm</string>
+    <string name="ml_garmin_title">Garmin watch</string>
+    <string name="ml_garmin_retry">Try again</string>
 </resources>

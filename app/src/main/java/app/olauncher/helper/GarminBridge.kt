@@ -40,52 +40,116 @@ object GarminBridge {
     /** The watches that asked, with when (by device id). */
     private val asked = HashMap<Long, Pair<IQDevice, Long>>()
 
+    // What happened so far, for the status shown from the calendar's menu
+    private var state = "not started"
+    private var registered = "-"
+    private var lastReceived = "-"
+    private var lastSent = "-"
+    private var lastError = "-"
+
+    private fun clock() = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
+
+    private fun failed(where: String, e: Throwable) {
+        e.printStackTrace()
+        lastError = "${clock()} $where: ${e.javaClass.simpleName} ${e.message.orEmpty()}".take(160)
+    }
+
     fun start(appContext: Context) {
         context = appContext.applicationContext
+        connect()
+        // A todo changed on the phone: the watches looking at the list see it
+        TodoStore.addListener { main.post { pushToListening() } }
+    }
+
+    private fun connect() {
         try {
+            state = "starting"
             val ciq = ConnectIQ.getInstance(context, ConnectIQ.IQConnectType.WIRELESS)
             sdk = ciq
             ciq.initialize(context, false, object : ConnectIQ.ConnectIQListener {
                 override fun onSdkReady() {
                     ready = true
+                    state = "ready"
                     register()
                 }
 
                 override fun onInitializeError(status: ConnectIQ.IQSdkErrorStatus?) {
                     ready = false
+                    state = "error: $status"
                 }
 
                 override fun onSdkShutDown() {
                     ready = false
+                    state = "shut down"
                 }
             })
-            // A todo changed on the phone: the watches looking at the list see it
-            TodoStore.addListener { main.post { pushToListening() } }
         } catch (e: Throwable) {
-            e.printStackTrace()
+            state = "error"
+            failed("start", e)
         }
+    }
+
+    /** Tries again from the start (from the status dialog). */
+    fun retry() {
+        if (ready) register() else connect()
+    }
+
+    /** The link with the watch, line by line (label, value), for whoever is setting it up. */
+    fun status(): List<Pair<String, String>> {
+        val devices = try {
+            sdk?.takeIf { ready }?.knownDevices?.joinToString { d ->
+                val s = try {
+                    sdk?.getDeviceStatus(d)?.toString() ?: "?"
+                } catch (e: Throwable) {
+                    "?"
+                }
+                "${d.friendlyName} ($s)"
+            }?.ifEmpty { "none" } ?: "-"
+        } catch (e: Throwable) {
+            "error: ${e.javaClass.simpleName}"
+        }
+        return listOf(
+            "Garmin Connect" to state,
+            "Watches" to devices,
+            "Listening to" to registered,
+            "Last from watch" to lastReceived,
+            "Last to watch" to lastSent,
+            "Last error" to lastError,
+        )
     }
 
     private val appListener = ConnectIQ.IQApplicationEventListener { device, _, messages, _ ->
         try {
+            lastReceived = "${clock()} ${messages?.joinToString { it?.toString().orEmpty() }.orEmpty()}".take(120)
             messages?.forEach { message -> (message as? Map<*, *>)?.let { handle(device, it) } }
         } catch (e: Throwable) {
-            e.printStackTrace()
+            failed("message", e)
         }
     }
 
     private fun register() {
         val ciq = sdk ?: return
         try {
+            val names = ArrayList<String>()
             ciq.knownDevices?.forEach { device ->
                 try {
                     ciq.registerForAppEvents(device, app, appListener)
+                    names += device.friendlyName.orEmpty()
+                    // A watch that connects later is listened to as well
+                    ciq.registerForDeviceEvents(device) { d, status ->
+                        if (status == IQDevice.IQDeviceStatus.CONNECTED) try {
+                            ciq.registerForAppEvents(d, app, appListener)
+                        } catch (e: Throwable) {
+                            failed("listen again", e)
+                        }
+                    }
                 } catch (e: Throwable) {
-                    e.printStackTrace()
+                    failed("listen", e)
                 }
             }
+            registered = "${clock()} ${names.joinToString().ifEmpty { "none" }}"
         } catch (e: Throwable) {
-            e.printStackTrace()
+            failed("devices", e)
         }
     }
 
@@ -117,14 +181,16 @@ object GarminBridge {
             val payload = try {
                 payload()
             } catch (e: Throwable) {
-                e.printStackTrace()
+                failed("list", e)
                 return@execute
             }
             main.post {
                 try {
-                    sdk?.sendMessage(device, app, payload) { _, _, _ -> }
+                    val rows = (payload["i"] as? List<*>)?.size ?: 0
+                    lastSent = "${clock()} $rows rows, sending"
+                    sdk?.sendMessage(device, app, payload) { _, _, status -> lastSent = "${clock()} $rows rows: $status" }
                 } catch (e: Throwable) {
-                    e.printStackTrace()
+                    failed("send", e)
                 }
             }
         }

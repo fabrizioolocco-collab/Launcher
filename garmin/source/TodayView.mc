@@ -57,8 +57,11 @@ class TodayView extends WatchUi.View {
         if (scrolls || tick % 120 == 0) {
             WatchUi.requestUpdate();
         }
-        if (tick % 1200 == 0) {
-            Application.getApp().requestData();
+        // Until the phone answers, asked again every five seconds
+        var app = Application.getApp();
+        if (tick % 1200 == 0 || (!app.fresh && tick % 20 == 0)) {
+            app.requestData();
+            WatchUi.requestUpdate();
         }
     }
 
@@ -197,6 +200,11 @@ class TodayView extends WatchUi.View {
 
         if (rows.size() == 0) {
             dc.drawText(w / 2, h / 2, small, app.fresh ? sNothing : sWaiting, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            if (!app.fresh) {
+                // Where the request is: on its way, delivered to the phone, failed
+                var marks = ["", "...", "OK", "ERR"];
+                dc.drawText(w / 2, h / 2 + sh + 2, small, marks[app.sent], Graphics.TEXT_JUSTIFY_CENTER);
+            }
             return;
         }
 

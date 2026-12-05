@@ -16,6 +16,8 @@ class MinimaApp extends Application.AppBase {
     var items = [];
     // The phone answered since the app opened (else the rows are the ones kept from before)
     var fresh = false;
+    // The last request to the phone: 0 not sent yet, 1 on its way, 2 delivered, 3 failed
+    var sent = 0;
 
     function initialize() {
         AppBase.initialize();
@@ -50,7 +52,8 @@ class MinimaApp extends Application.AppBase {
     }
 
     function requestData() {
-        Communications.transmit({ "t" => "get" }, null, new QuietListener());
+        sent = 1;
+        Communications.transmit({ "t" => "get" }, null, new RequestListener());
     }
 
     function done(id) {
@@ -74,5 +77,23 @@ class QuietListener extends Communications.ConnectionListener {
     }
 
     function onError() {
+    }
+}
+
+// The request for the list: the waiting screen says whether it reached the phone.
+class RequestListener extends Communications.ConnectionListener {
+
+    function initialize() {
+        ConnectionListener.initialize();
+    }
+
+    function onComplete() {
+        Application.getApp().sent = 2;
+        WatchUi.requestUpdate();
+    }
+
+    function onError() {
+        Application.getApp().sent = 3;
+        WatchUi.requestUpdate();
     }
 }

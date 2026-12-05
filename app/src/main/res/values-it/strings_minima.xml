@@ -1424,4 +1424,6 @@
     <string name="ml_ev_failed">Impossibile aggiungere l\'evento</string>
     <string name="ml_ev_added">Evento aggiunto</string>
     <string name="ml_ev_draft_hint">Trascina per spostare, trascina i bordi per allungare o accorciare, tocca per confermare</string>
+    <string name="ml_garmin_title">Orologio Garmin</string>
+    <string name="ml_garmin_retry">Riprova</string>
 </resources>
