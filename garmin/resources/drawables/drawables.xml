@@ -1,4 +1,4 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="launcher_icon.png"/>
-    <bitmap id="NextIcon" filename="launcher_icon.png"/>
+    <bitmap id="NextIcon" filename="next_icon.svg"/>
 </drawables>
