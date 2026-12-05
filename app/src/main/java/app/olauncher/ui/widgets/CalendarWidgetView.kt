@@ -152,6 +152,7 @@ class CalendarWidgetView(
     private val prevButton = iconButton(R.drawable.ic_cal_prev, R.string.ml_cal_prev) { moveDays(-1) }
     private val nextButton = iconButton(R.drawable.ic_cal_next, R.string.ml_cal_next) { moveDays(1) }
     private val buttons = listOf(calendarFilterButton, todoFilterButton, eventButton, todoButton, menuButton, prevButton, nextButton)
+    private val headerSpacer = View(activity)
     /** Time passed toward a goal, as a percentage, on the right of the first day's title; a tap opens it. */
     private val goalCounter = GoalCounterView(activity, widgetId)
     private val divider = View(activity)
@@ -185,13 +186,13 @@ class CalendarWidgetView(
     }
 
     init {
-        header.addView(clockText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        clockText.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             marginEnd = 10.dpToPx()
-        })
-        header.addView(dateText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        header.addView(weekText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        }
+        dateText.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        weekText.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             marginStart = 10.dpToPx()
-        })
+        }
         header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitDate() }
         // The hours shown depend on the width: again once it is known or changes
         weatherRow.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -200,8 +201,7 @@ class CalendarWidgetView(
                 v.post { showWeather() }
             }
         }
-        header.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-        buttons.forEach { header.addView(it) }
+        arrangeHeader()
         content.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content.addView(weatherRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = 8.dpToPx(); bottomMargin = 2.dpToPx()
@@ -1309,13 +1309,30 @@ class CalendarWidgetView(
     }
 
     /** The clock app (alarms), else nothing. */
-    /** A bigger clock is shown just above (the simplified view): not the header's too. */
+    /**
+     * A bigger clock is shown just above (the simplified view): not the header's too, and in its place the filters
+     * and the menu, so the right keeps only New event and New ToDo, quick to tell apart.
+     */
     var hideClock = false
         set(value) {
             if (field == value) return
             field = value
+            arrangeHeader()
             applyConfig()
         }
+
+    /** Clock, date, week, then the buttons on the right; without the clock the filters and the menu go first. */
+    private fun arrangeHeader() {
+        header.removeAllViews()
+        val left = if (hideClock) listOf(calendarFilterButton, todoFilterButton, menuButton) else emptyList()
+        left.forEach { header.addView(it) }
+        if (!hideClock) header.addView(clockText)
+        (dateText.layoutParams as? LinearLayout.LayoutParams)?.marginStart = if (hideClock) 6.dpToPx() else 0
+        header.addView(dateText)
+        header.addView(weekText)
+        header.addView(headerSpacer, LinearLayout.LayoutParams(0, 1, 1f))
+        buttons.filter { it !in left }.forEach { header.addView(it) }
+    }
 
     fun openClock() {
         try {
