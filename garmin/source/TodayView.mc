@@ -298,18 +298,9 @@ class TodayView extends WatchUi.View {
             }
             dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             var x = b[0] + 2;
-            var lateDays = (it[1] == 1 && it.size() > 7) ? it[7] : 0;
-            if (lateDays > 0 || (it[1] == 1 && it[0] == 0 && it[2] >= 0 && it[2] < nowMin)) {
-                // A todo past its time stands out: the days late (or today's time gone by) in a
-                // filled box, the other way round from the row
-                var mark = lateDays > 0 ? "+" + lateDays.format("%d") + sDay : hm(it[2]);
-                var fg = selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
-                var bg = selected ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
-                dc.setColor(fg, fg);
-                dc.fillRectangle(x - 1, y + 1, timeW + 2, rowH - 2);
-                dc.setColor(bg, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(x + timeW / 2, y, font, mark, Graphics.TEXT_JUSTIFY_CENTER);
-                dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
+            if (it[1] == 1 && it.size() > 7 && it[7] > 0) {
+                // A todo of the days before: how many days late, where the time goes
+                dc.drawText(x, y, font, "+" + it[7].format("%d") + sDay, Graphics.TEXT_JUSTIFY_LEFT);
                 x += timeW + 4;
             } else if (it[2] >= 0) {
                 dc.drawText(x, y, font, hm(it[2]), Graphics.TEXT_JUSTIFY_LEFT);
