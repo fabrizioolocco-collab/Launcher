@@ -275,7 +275,11 @@ object CalendarEvents {
         context: Context, calendarId: Long, title: String, location: String, notes: String,
         begin: Long, end: Long, allDay: Boolean, rrule: String, reminder: Int,
     ): Long? {
-        if (!canWrite(context)) return null
+        if (!canWrite(context)) {
+            lastInsertError = "WRITE_CALENDAR not granted"
+            return null
+        }
+        lastInsertError = "the calendar gave no id back"
         return try {
             val values = android.content.ContentValues().apply {
                 put(CalendarContract.Events.CALENDAR_ID, calendarId)
@@ -299,12 +303,18 @@ object CalendarEvents {
                 put(CalendarContract.Reminders.MINUTES, reminder)
                 put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
             })
+            lastInsertError = ""
             id
         } catch (e: Exception) {
             e.printStackTrace()
+            lastInsertError = "${e.javaClass.simpleName}: ${e.message.orEmpty()}".take(200)
             null
         }
     }
+
+    /** Why the last [insertEvent] failed ("" when it didn't), to tell the user. */
+    var lastInsertError = ""
+        private set
 
     /** UTC midnight of Julian day [day] (the times of an all-day event). */
     fun utcDay(day: Int) = (day - EPOCH_JULIAN_DAY) * DAY_MS

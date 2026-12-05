@@ -556,11 +556,12 @@ class EventEditActivity : AppCompatActivity() {
             begin, end, allDay, rrule(), if (allDay) alertAllDay else alert,
         )
         if (id == null) {
-            showToast(R.string.ml_ev_failed)
+            showToast(getString(R.string.ml_ev_failed) + "\n" + CalendarEvents.lastInsertError, android.widget.Toast.LENGTH_LONG)
             return
         }
         prefs.edit().putLong(PREF_CALENDAR, calendarId).also { if (!allDay) it.putInt(PREF_ALERT, alert) }.apply()
-        showToast(R.string.ml_ev_added)
+        // With the calendar it went to: an event that doesn't show is in one the widget doesn't
+        showToast(getString(R.string.ml_ev_added) + ": " + calendars.firstOrNull { it.id == calendarId }?.let { "${it.name} (${it.account})" }.orEmpty(), android.widget.Toast.LENGTH_LONG)
         finish()
     }
 
