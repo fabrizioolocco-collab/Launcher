@@ -17,6 +17,8 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Rational
 import android.graphics.drawable.GradientDrawable
 import android.view.GestureDetector
@@ -183,6 +185,7 @@ class YtPlayerActivity : AppCompatActivity() {
     private lateinit var zoom: VideoZoom
     private lateinit var seekLabel: TextView
     private lateinit var fullButton: ImageView
+    private lateinit var backButton: ImageView
     private var chromeVisible = false
     private val hideChrome = Runnable { if (chromeVisible && transport.isPlaying) setChrome(false) }
 
@@ -727,10 +730,26 @@ class YtPlayerActivity : AppCompatActivity() {
             .show()
     }
 
-    /** No picture is fetched while nobody can see it. */
+    /**
+     * No picture is fetched while nobody can see it, but only after a while out of sight: turning the
+     * picture off or on makes the player load again, with a moment of silence, and a quick look at
+     * another app and back should not cost that.
+     */
     private fun showVideo(show: Boolean) {
+        idle.removeCallbacks(dropVideo)
+        if (!show) {
+            idle.postDelayed(dropVideo, VIDEO_OFF_AFTER_MS)
+            return
+        }
         val exo = player ?: return
-        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !show).build()
+        if (C.TRACK_TYPE_VIDEO in exo.trackSelectionParameters.disabledTrackTypes)
+            exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
+    }
+
+    /** Back to the list of videos (the search included), the video going on in its floating window. */
+    private fun backToList() {
+        runCatching { startActivity(Intent(this, YouTubeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (player?.isPlaying == true) enterPip()
     }
 
     // ---- floating window and background ----
@@ -916,6 +935,7 @@ class YtPlayerActivity : AppCompatActivity() {
     private fun applyLayout() {
         val full = inPip || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         infoScroll.isVisible = !full
+        backButton.isVisible = !full
         frame.layoutParams = if (full) LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, resources.displayMetrics.widthPixels * 9 / 16)
         val bars = WindowInsetsControllerCompat(window, root)
@@ -1004,6 +1024,16 @@ class YtPlayerActivity : AppCompatActivity() {
         }
         spinner = ProgressBar(this).apply { isVisible = false }
         frame.addView(spinner, FrameLayout.LayoutParams(48.dpToPx(), 48.dpToPx(), Gravity.CENTER))
+        // Back to the search and the lists, without stopping what plays
+        backButton = UiKit.iconButton(this, R.drawable.ic_m_arrow_back, getString(R.string.ml_cal_back), Color.WHITE) { backToList() }.apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(0x66000000)
+            }
+        }
+        frame.addView(backButton, FrameLayout.LayoutParams(40.dpToPx(), 40.dpToPx(), Gravity.TOP or Gravity.START).apply {
+            setMargins(8.dpToPx(), 8.dpToPx(), 0, 0)
+        })
         root.addView(frame)
 
         info = LinearLayout(this).apply {
@@ -1266,6 +1296,14 @@ class YtPlayerActivity : AppCompatActivity() {
 
     companion object {
         private const val SEEK_STEP_MS = 10_000
+        private const val VIDEO_OFF_AFTER_MS = 30_000L
+        private val idle = Handler(Looper.getMainLooper())
+
+        /** The picture off, on the player of the service: it may run after this screen is gone. */
+        private val dropVideo = Runnable {
+            val exo = YtPlayerService.player ?: return@Runnable
+            exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
+        }
         private const val DESC_LINES = 4
         private const val ACTION_PIP_TOGGLE = "app.olauncher.tube.PIP_TOGGLE"
         private const val ACTION_PIP_AUDIO = "app.olauncher.tube.PIP_AUDIO"
