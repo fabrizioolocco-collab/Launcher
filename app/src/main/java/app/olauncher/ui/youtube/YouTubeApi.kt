@@ -68,6 +68,16 @@ object YouTubeApi {
 
     private val players = listOf(
         Client(
+            "28", "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+            JSONObject().put("clientName", "ANDROID_VR").put("clientVersion", "1.65.10").put("deviceMake", "Oculus")
+                .put("deviceModel", "Quest 3").put("androidSdkVersion", 32).put("osName", "Android").put("osVersion", "12L")
+        ),
+        // The Android app without its SDK level: YouTube still gives it addresses that play as they are
+        Client(
+            "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+            JSONObject().put("clientName", "ANDROID").put("clientVersion", "20.10.38").put("osName", "Android").put("osVersion", "14")
+        ),
+        Client(
             "28", "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
             JSONObject().put("clientName", "ANDROID_VR").put("clientVersion", "1.62.27").put("deviceMake", "Oculus")
                 .put("deviceModel", "Quest 3").put("androidSdkVersion", 32).put("osName", "Android").put("osVersion", "12L")
@@ -225,7 +235,7 @@ object YouTubeApi {
 
     /** The streams of a video, from the first client (from the [from]th on) that gives playable ones. */
     fun streams(videoId: String, from: Int = 0): YtStreams {
-        var error: String? = null
+        val refusals = ArrayList<String>()
         visitor()
         for (index in from until players.size) {
             val client = players[index]
@@ -234,12 +244,21 @@ object YouTubeApi {
                     "player", JSONObject(client.fields.toString()), client.id, client.agent,
                     JSONObject().put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true)
                 )
+                val name = client.fields.optString("clientName") + " " + client.version
                 val status = json.optJSONObject("playabilityStatus")
                 if (status?.optString("status") != "OK") {
-                    if (error == null) error = status?.optString("reason")?.takeIf { it.isNotBlank() }?.let { client.fields.optString("clientName") + ": " + it }
+                    // Why each client was refused: the reason, else the words of its error screen, else the bare status
+                    val why = status?.optString("reason")?.takeIf { it.isNotBlank() }
+                        ?: status?.optJSONObject("errorScreen")?.let { text(find(it, "subreason")).ifBlank { text(find(it, "reason")) } }?.takeIf { it.isNotBlank() }
+                        ?: status?.optString("status")?.takeIf { it.isNotBlank() } ?: "no status"
+                    refusals += "$name: $why"
                     continue
                 }
-                val data = json.optJSONObject("streamingData") ?: continue
+                val data = json.optJSONObject("streamingData")
+                if (data == null) {
+                    refusals += "$name: no streams"
+                    continue
+                }
                 val details = json.optJSONObject("videoDetails")
                 val adaptive = data.optJSONArray("adaptiveFormats") ?: JSONArray()
 
@@ -272,7 +291,11 @@ object YouTubeApi {
                 val videos = if (audio != null) byHeight.entries.sortedByDescending { it.key }.map { it.key to it.value.optString("url") } else emptyList()
                 val mp4Videos = if (audio != null) byHeight.entries.filter { it.value.optString("mimeType").contains("avc1") }
                     .sortedByDescending { it.key }.map { it.key to it.value.optString("url") } else emptyList()
-                if (videos.isEmpty() && muxed == null && hls == null) continue
+                if (videos.isEmpty() && muxed == null && hls == null) {
+                    // Streams that need YouTube's script to unlock their addresses: none of them plays here
+                    refusals += "$name: " + if (adaptive.length() > 0) "locked streams" else "no streams"
+                    continue
+                }
                 return YtStreams(
                     title = details?.optString("title").orEmpty(),
                     author = details?.optString("author").orEmpty(),
@@ -289,10 +312,10 @@ object YouTubeApi {
                 )
             } catch (e: Exception) {
                 if (e is InterruptedException) throw e
-                if (error == null) error = e.message
+                refusals += client.fields.optString("clientName") + " " + client.version + ": " + (e.message ?: e.javaClass.simpleName)
             }
         }
-        throw YtException(error ?: "")
+        throw YtException(refusals.joinToString("\n"))
     }
 
     private fun rank(format: JSONObject): Int {
