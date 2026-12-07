@@ -40,7 +40,12 @@ class YtStreams(
     val audioUrl: String?,
     val muxedUrl: String?,
     val hlsUrl: String?,
-    val live: Boolean
+    val live: Boolean,
+    /** What the page of the video shows under it: its words, how many saw it, how long it is, when it came out (yyyy-mm-dd). */
+    val description: String = "",
+    val views: Long = -1,
+    val seconds: Long = 0,
+    val published: String = ""
 )
 
 /** A page of a search: its videos and channels, and the ticket for the page after it (null at the end). */
@@ -308,7 +313,12 @@ object YouTubeApi {
                     audioUrl = audio?.optString("url"),
                     muxedUrl = muxed,
                     hlsUrl = hls,
-                    live = details?.optBoolean("isLive") == true || details?.optBoolean("isLiveContent") == true && videos.isEmpty()
+                    live = details?.optBoolean("isLive") == true || details?.optBoolean("isLiveContent") == true && videos.isEmpty(),
+                    description = details?.optString("shortDescription").orEmpty(),
+                    views = details?.optString("viewCount")?.toLongOrNull() ?: -1,
+                    seconds = details?.optString("lengthSeconds")?.toLongOrNull() ?: 0,
+                    published = json.optJSONObject("microformat")?.optJSONObject("playerMicroformatRenderer")
+                        ?.let { it.optString("publishDate").ifBlank { it.optString("uploadDate") } }.orEmpty().take(10)
                 )
             } catch (e: Exception) {
                 if (e is InterruptedException) throw e

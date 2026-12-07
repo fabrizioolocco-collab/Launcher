@@ -24,11 +24,28 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.OrientationEventListener
+import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.format.DateUtils
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.util.Linkify
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Locale
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.Toast
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,19 +102,29 @@ class YtPlayerActivity : AppCompatActivity() {
     private lateinit var frame: FrameLayout
     private lateinit var playerView: PlayerView
     private lateinit var spinner: ProgressBar
+    private lateinit var infoScroll: ScrollView
     private lateinit var info: LinearLayout
     private lateinit var titleView: TextView
+    private lateinit var metaView: TextView
+    private lateinit var channelRow: LinearLayout
     private lateinit var channelView: TextView
+    private lateinit var avatarView: ImageView
+    private lateinit var initialsView: TextView
+    private lateinit var followChip: TextView
+    private lateinit var favButton: LinearLayout
+    private lateinit var laterButton: LinearLayout
+    private lateinit var playbackTitle: TextView
+    private lateinit var playbackRow: LinearLayout
+    private lateinit var qualityValue: TextView
+    private lateinit var descCard: LinearLayout
+    private lateinit var descView: TextView
+    private lateinit var descMore: TextView
+    private var descFor: String? = null
+    private var descOpen = false
     private lateinit var statusView: TextView
-    private lateinit var qualityChip: TextView
-    private lateinit var pipChip: TextView
-    private lateinit var favChip: TextView
-    private lateinit var laterChip: TextView
-    private lateinit var audioChip: TextView
-    private lateinit var mp4Chip: TextView
-    private lateinit var soundChip: TextView
-    private lateinit var fileChip: TextView
-    private lateinit var offlineChip: TextView
+    private lateinit var qualityChip: View
+    private lateinit var pipChip: View
+    private lateinit var audioChip: View
     private lateinit var exportView: TextView
     private var exportKind = 0
 
@@ -489,19 +516,9 @@ class YtPlayerActivity : AppCompatActivity() {
 
     private fun showNow() {
         val now = YtPlayerService.now ?: return
-        favChip.text = (if (YtStore.isFavorite(this, now.videoId)) "\u2605 " else "\u2606 ") + getString(R.string.ml_yt_favorites)
-        laterChip.text = (if (YtStore.isLater(this, now.videoId)) "\u2713 " else "+ ") + getString(if (now.isEpisode) R.string.ml_pod_later else R.string.ml_yt_later)
-        mp4Chip.isVisible = !now.isEpisode
-        soundChip.isVisible = !now.isEpisode
-        fileChip.isVisible = now.isEpisode
-        offlineChip.isVisible = now.isEpisode
-        if (now.isEpisode) offlineChip.text = getString(
-            when {
-                PodcastDownloads.isDownloaded(this, now.videoId) -> R.string.ml_pod_download_delete
-                PodcastDownloads.isDownloading(this, now.videoId) -> R.string.ml_pod_download_stop
-                else -> R.string.ml_pod_download
-            }
-        )
+        setTool(favButton, if (YtStore.isFavorite(this, now.videoId)) R.drawable.ic_m_star_filled else R.drawable.ic_m_star, getString(R.string.ml_yt_favorites))
+        setTool(laterButton, if (YtStore.isLater(this, now.videoId)) R.drawable.ic_m_check else R.drawable.ic_m_timer,
+            getString(if (now.isEpisode) R.string.ml_pod_later else R.string.ml_yt_later))
         val saving = TubeExport.state(now.videoId)
         exportView.text = saving
         exportView.isVisible = saving != null
@@ -511,12 +528,184 @@ class YtPlayerActivity : AppCompatActivity() {
         audioChip.isVisible = !now.isEpisode
         artView.isVisible = now.isEpisode
         if (now.isEpisode) YtImages.load(artView, now.image)
+
+        // The channel: its picture when it is followed, else its initials; a tap opens it
         channelView.text = now.author
-        channelView.isVisible = now.author.isNotBlank()
+        channelRow.isVisible = now.author.isNotBlank()
+        val followed = now.channelId.isNotBlank() && YtStore.isSubscribed(this, now.channelId)
+        followChip.isVisible = now.channelId.isNotBlank()
+        followChip.text = getString(if (followed) R.string.ml_yt_subscribed else R.string.ml_yt_subscribe)
+        val avatar = if (followed) (YtStore.subscriptions(this) + YtStore.podcasts(this)).firstOrNull { it.id == now.channelId }?.avatar.orEmpty() else ""
+        initialsView.text = initials(now.author)
+        avatarView.isVisible = avatar.isNotBlank()
+        if (avatar.isNotBlank()) YtImages.load(avatarView, avatar)
+
         val streams = now.streams
         val video = streams?.let { chosen(it) }
         qualityChip.isVisible = streams != null && !streams.live && streams.videos.size > 1 && video != null
-        if (video != null) qualityChip.text = getString(R.string.ml_yt_quality, video.first)
+        if (video != null) qualityValue.text = getString(R.string.ml_yt_quality, video.first) + " \u25BE"
+        val anyPlayback = qualityChip.isVisible || pipChip.isVisible || audioChip.isVisible
+        playbackTitle.isVisible = anyPlayback
+        playbackRow.isVisible = anyPlayback
+
+        // How many saw it, when it came out, how long it is
+        val meta = ArrayList<String>()
+        if (streams != null) {
+            if (streams.views >= 0) meta += getString(R.string.ml_yt_views, NumberFormat.getIntegerInstance().format(streams.views))
+            if (streams.published.length == 10) runCatching {
+                val time = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(streams.published)!!.time
+                meta += DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
+            }
+            if (streams.live) meta += getString(R.string.ml_yt_live) else if (streams.seconds > 0) meta += clock(streams.seconds)
+        }
+        metaView.text = meta.joinToString(" \u00B7 ")
+        metaView.isVisible = meta.isNotEmpty()
+
+        val description = streams?.description.orEmpty().trim()
+        descCard.isVisible = description.isNotBlank()
+        if (descFor != now.videoId + description) {
+            descFor = now.videoId + description
+            descOpen = false
+            descView.text = described(description)
+            descView.maxLines = DESC_LINES
+            descMore.text = getString(R.string.ml_yt_show_more)
+            descMore.isVisible = false
+            descView.post { descMore.isVisible = (descView.layout?.lineCount ?: 0) > DESC_LINES }
+        }
+    }
+
+    /** The words of the video with its links and its moments (12:34) that can be touched: a moment jumps there. */
+    private fun described(text: String): CharSequence {
+        val out = SpannableString(text)
+        Linkify.addLinks(out, Linkify.WEB_URLS)
+        Regex("""(?<![\d:])(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?![\d:])""").findAll(text).forEach { m ->
+            val h = m.groupValues[1].toLongOrNull() ?: 0
+            val ms = ((h * 60 + m.groupValues[2].toLong()) * 60 + m.groupValues[3].toLong()) * 1000
+            out.setSpan(object : ClickableSpan() {
+                override fun onClick(widget: View) {
+                    player?.seekTo(ms)
+                    if (player?.isPlaying != true) transport.start()
+                    infoScroll.smoothScrollTo(0, 0)
+                }
+                override fun updateDrawState(ds: TextPaint) {
+                    ds.color = UiKit.primary(this@YtPlayerActivity)
+                    ds.isUnderlineText = true
+                }
+            }, m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
+
+    private fun clock(seconds: Long): String {
+        val h = seconds / 3600
+        val m = seconds % 3600 / 60
+        val s = seconds % 60
+        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
+    }
+
+    private fun initials(name: String) =
+        name.split(' ').filter { it.isNotBlank() && it[0].isLetterOrDigit() }.take(2).joinToString("") { it.take(1).uppercase() }
+
+    // ---- sharing ----
+
+    /** The address of what is playing: the short link of the video (from [ms] when given), or the file of an episode. */
+    private fun linkOf(now: YtPlayerService.Now, ms: Long = 0): String =
+        if (now.isEpisode) now.audio
+        else "https://youtu.be/" + now.videoId + (if (ms >= 1000) "?t=" + ms / 1000 else "")
+
+    private fun copy(text: String) {
+        val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clip.setPrimaryClip(ClipData.newPlainText(YtPlayerService.now?.title.orEmpty(), text))
+        // From Android 13 the system shows what was copied by itself
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.ml_yt_link_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun sendText(text: String) {
+        val now = YtPlayerService.now ?: return
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+            .putExtra(Intent.EXTRA_SUBJECT, now.title)
+        runCatching { startActivity(Intent.createChooser(send, getString(R.string.ml_yt_share))) }
+    }
+
+    /** Share: to an app with the system's sheet, from the point reached, the link alone or with the title, or to YouTube. */
+    private fun share() {
+        val now = YtPlayerService.now ?: return
+        if (now.isEpisode) {
+            sendText(now.title + "\n" + linkOf(now))
+            return
+        }
+        val at = player?.currentPosition ?: 0
+        val atLabel = clock(at / 1000)
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        items += getString(R.string.ml_yt_share_app) to { sendText(now.title + "\n" + linkOf(now)) }
+        if (at >= 1000) {
+            items += getString(R.string.ml_yt_share_at, atLabel) to { sendText(now.title + "\n" + linkOf(now, at)) }
+            items += getString(R.string.ml_yt_copy_at, atLabel) to { copy(linkOf(now, at)) }
+        }
+        items += getString(R.string.ml_yt_copy_title_link) to { copy(now.title + "\n" + linkOf(now)) }
+        items += getString(R.string.ml_yt_open_youtube) to { openInYouTube(now, at) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ml_yt_share)
+            .setItems(items.map { it.first }.toTypedArray()) { _, which -> items[which].second() }
+            .show()
+    }
+
+    private fun openInYouTube(now: YtPlayerService.Now, at: Long) {
+        val uri = Uri.parse("https://www.youtube.com/watch?v=" + now.videoId + (if (at >= 1000) "&t=" + at / 1000 + "s" else ""))
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.youtube").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            player?.pause()
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.ml_yt_no_youtube, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Download: a copy as a file where the picker says; for an episode also its place on the phone. */
+    private fun chooseDownload() {
+        val now = YtPlayerService.now ?: return
+        val items = ArrayList<Pair<String, () -> Unit>>()
+        if (now.isEpisode) {
+            items += getString(R.string.ml_pod_save_file) to { askWhere(TubeExport.EPISODE) }
+            items += getString(
+                when {
+                    PodcastDownloads.isDownloaded(this, now.videoId) -> R.string.ml_pod_download_delete
+                    PodcastDownloads.isDownloading(this, now.videoId) -> R.string.ml_pod_download_stop
+                    else -> R.string.ml_pod_download
+                }
+            ) to { toggleOffline() }
+        } else {
+            items += getString(R.string.ml_yt_save_mp4) to { askWhere(TubeExport.VIDEO) }
+            items += getString(R.string.ml_yt_save_audio) to { askWhere(TubeExport.AUDIO) }
+        }
+        AlertDialog.Builder(this)
+            .setItems(items.map { it.first }.toTypedArray()) { _, which -> items[which].second() }
+            .show()
+    }
+
+    private fun toggleFollow() {
+        val now = YtPlayerService.now ?: return
+        if (now.channelId.isBlank()) return
+        if (YtStore.isSubscribed(this, now.channelId)) {
+            AlertDialog.Builder(this)
+                .setMessage(getString(R.string.ml_yt_remove_q, now.author))
+                .setPositiveButton(R.string.ml_yt_remove) { _, _ ->
+                    YtStore.unsubscribe(this, now.channelId)
+                    showNow()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        } else {
+            YtStore.subscribe(this, YtChannel(now.channelId, now.author, ""))
+            showNow()
+        }
+    }
+
+    private fun openChannel() {
+        val now = YtPlayerService.now ?: return
+        if (now.channelId.isBlank()) return
+        startActivity(YouTubeActivity.channelIntent(this, YtChannel(now.channelId, now.author, "")))
+        if (player?.isPlaying == true) enterPip()
     }
 
     private fun showError(message: String?) {
@@ -726,7 +915,7 @@ class YtPlayerActivity : AppCompatActivity() {
     /** Upright: the video 16:9 on top and the title under it. On its side or floating: the video alone. */
     private fun applyLayout() {
         val full = inPip || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        info.isVisible = !full
+        infoScroll.isVisible = !full
         frame.layoutParams = if (full) LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, resources.displayMetrics.widthPixels * 9 / 16)
         val bars = WindowInsetsControllerCompat(window, root)
@@ -819,53 +1008,171 @@ class YtPlayerActivity : AppCompatActivity() {
 
         info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16.dpToPx(), 14.dpToPx(), 16.dpToPx(), 16.dpToPx())
+            setPadding(0, 0, 0, 24.dpToPx())
         }
+        val side = 18.dpToPx()
         titleView = TextView(this).apply {
-            textSize = 18f
+            textSize = 19f
             setTextColor(UiKit.primary(this@YtPlayerActivity))
             setTypeface(typeface, Typeface.BOLD)
+            setLineSpacing(0f, 1.1f)
+            setPadding(side, 16.dpToPx(), side, 0)
             maxLines = 4
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        channelView = TextView(this).apply {
-            textSize = 14f
+        metaView = TextView(this).apply {
+            textSize = 13f
             setTextColor(UiKit.secondary(this@YtPlayerActivity))
-            setPadding(0, 8.dpToPx(), 0, 8.dpToPx())
-            maxLines = 1
-            setOnClickListener {
-                val now = YtPlayerService.now ?: return@setOnClickListener
-                if (now.channelId.isBlank()) return@setOnClickListener
-                startActivity(YouTubeActivity.channelIntent(this@YtPlayerActivity, YtChannel(now.channelId, now.author, "")))
-                if (player?.isPlaying == true) enterPip()
+            setPadding(side, 6.dpToPx(), side, 0)
+            isVisible = false
+        }
+        info.addView(titleView)
+        info.addView(metaView)
+
+        // The channel: picture, name and "go to the channel" open it; on the right, follow it
+        channelRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(side, 12.dpToPx(), side, 12.dpToPx())
+        }
+        val toChannel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = 48.dpToPx()
+            background = UiKit.ripple(this@YtPlayerActivity)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openChannel() }
+        }
+        val avatarBox = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(UiKit.card(this@YtPlayerActivity))
+                setStroke(1.dpToPx(), UiKit.line(this@YtPlayerActivity))
             }
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
         }
-        val chips = LinearLayout(this).apply {
+        initialsView = TextView(this).apply {
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(UiKit.primary(this@YtPlayerActivity))
+            setTypeface(typeface, Typeface.BOLD)
+        }
+        avatarView = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            isVisible = false
+        }
+        avatarBox.addView(initialsView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        avatarBox.addView(avatarView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        toChannel.addView(avatarBox, LinearLayout.LayoutParams(40.dpToPx(), 40.dpToPx()).apply { marginEnd = 12.dpToPx() })
+        val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        channelView = TextView(this).apply {
+            textSize = 15f
+            setTextColor(UiKit.primary(this@YtPlayerActivity))
+            setTypeface(typeface, Typeface.BOLD)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        names.addView(channelView)
+        names.addView(TextView(this).apply {
+            textSize = 12f
+            setTextColor(UiKit.secondary(this@YtPlayerActivity))
+            text = getString(R.string.ml_yt_go_channel)
+        })
+        toChannel.addView(names, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        channelRow.addView(toChannel, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        followChip = chip("") { toggleFollow() }.apply {
+            (layoutParams as LinearLayout.LayoutParams).apply {
+                marginEnd = 0
+                marginStart = 12.dpToPx()
+            }
+            minHeight = 40.dpToPx()
+        }
+        channelRow.addView(followChip)
+        info.addView(divider())
+        info.addView(channelRow)
+        info.addView(divider())
+
+        // The actions on the video, icon over label as in a toolbar
+        val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 8.dpToPx(), 0, 0)
+            setPadding(8.dpToPx(), 8.dpToPx(), 8.dpToPx(), 8.dpToPx())
         }
-        qualityChip = chip("") { chooseQuality() }.apply { isVisible = false }
-        pipChip = chip(getString(R.string.ml_yt_pip)) { enterPip() }.apply { isVisible = canPip }
-        chips.addView(qualityChip)
-        chips.addView(pipChip)
-        audioChip = chip(getString(R.string.ml_yt_background)) { playInBackground() }
-        chips.addView(audioChip)
-        // A second row: keep the video among the favourites, or on the list of the ones to watch
-        val keep = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 8.dpToPx(), 0, 0)
-        }
-        favChip = chip("") {
-            val now = YtPlayerService.now ?: return@chip
+        fun action(view: View) = actions.addView(view, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        action(UiKit.toolButton(this, R.drawable.ic_m_share, getString(R.string.ml_yt_share)) { share() })
+        action(UiKit.toolButton(this, R.drawable.ic_m_link, getString(R.string.ml_yt_copy_link)) {
+            YtPlayerService.now?.let { copy(linkOf(it)) }
+        })
+        favButton = UiKit.toolButton(this, R.drawable.ic_m_star, getString(R.string.ml_yt_favorites)) {
+            val now = YtPlayerService.now ?: return@toolButton
             YtStore.setFavorite(this, now.asVideo(), !YtStore.isFavorite(this, now.videoId))
             showNow()
         }
-        laterChip = chip("") {
-            val now = YtPlayerService.now ?: return@chip
+        action(favButton)
+        laterButton = UiKit.toolButton(this, R.drawable.ic_m_timer, getString(R.string.ml_yt_later)) {
+            val now = YtPlayerService.now ?: return@toolButton
             YtStore.setLater(this, now.asVideo(), !YtStore.isLater(this, now.videoId))
             showNow()
         }
-        keep.addView(favChip)
-        keep.addView(laterChip)
+        action(laterButton)
+        action(UiKit.toolButton(this, R.drawable.ic_m_download, getString(R.string.ml_yt_download)) { chooseDownload() })
+        info.addView(actions)
+        info.addView(divider())
+
+        // Playback: quality, floating window, sound only
+        playbackTitle = section(getString(R.string.ml_yt_playback))
+        info.addView(playbackTitle)
+        playbackRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(side - 4.dpToPx(), 0, side - 4.dpToPx(), 0)
+        }
+        qualityValue = TextView(this)
+        qualityChip = card(null, getString(R.string.ml_yt_quality_label), qualityValue) { chooseQuality() }.apply { isVisible = false }
+        pipChip = card(R.drawable.ic_m_tab, getString(R.string.ml_yt_pip), null) { enterPip() }.apply { isVisible = canPip }
+        audioChip = card(R.drawable.ic_m_audio, getString(R.string.ml_yt_background), null) { playInBackground() }
+        for (c in listOf(qualityChip, pipChip, audioChip)) playbackRow.addView(c, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+            marginStart = 4.dpToPx()
+            marginEnd = 4.dpToPx()
+        })
+        info.addView(playbackRow)
+
+        // The description: folded to a few lines, its links and moments can be touched
+        descCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = UiKit.border(this@YtPlayerActivity, 14, UiKit.card(this@YtPlayerActivity))
+            setPadding(14.dpToPx(), 12.dpToPx(), 14.dpToPx(), 6.dpToPx())
+            isVisible = false
+        }
+        descCard.addView(section(getString(R.string.ml_yt_description)).apply { setPadding(0, 0, 0, 8.dpToPx()) })
+        descView = TextView(this).apply {
+            textSize = 14f
+            setLineSpacing(0f, 1.15f)
+            setTextColor(UiKit.primary(this@YtPlayerActivity))
+            setLinkTextColor(UiKit.primary(this@YtPlayerActivity))
+            movementMethod = LinkMovementMethod.getInstance()
+            maxLines = DESC_LINES
+        }
+        descCard.addView(descView)
+        descMore = TextView(this).apply {
+            textSize = 13f
+            setTextColor(UiKit.primary(this@YtPlayerActivity))
+            setTypeface(typeface, Typeface.BOLD)
+            minHeight = 44.dpToPx()
+            gravity = Gravity.CENTER_VERTICAL
+            background = UiKit.ripple(this@YtPlayerActivity)
+            isVisible = false
+            setOnClickListener {
+                descOpen = !descOpen
+                descView.maxLines = if (descOpen) Int.MAX_VALUE else DESC_LINES
+                text = getString(if (descOpen) R.string.ml_yt_show_less else R.string.ml_yt_show_more)
+            }
+        }
+        descCard.addView(descMore, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        info.addView(descCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(side, 20.dpToPx(), side, 0)
+        })
+
         statusView = TextView(this).apply {
             textSize = 14f
             setTextColor(UiKit.secondary(this@YtPlayerActivity))
@@ -877,36 +1184,69 @@ class YtPlayerActivity : AppCompatActivity() {
                 load(0)
             }
         }
-        info.addView(titleView)
-        info.addView(channelView)
-        info.addView(chips)
-        info.addView(keep)
-
-        // A third row: a copy as a file where the picker says, and for an episode its place on the phone
-        val saves = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 8.dpToPx(), 0, 0)
-        }
-        mp4Chip = chip("\u2193 MP4") { askWhere(TubeExport.VIDEO) }
-        soundChip = chip("\u2193 " + getString(R.string.ml_yt_save_audio_short)) { askWhere(TubeExport.AUDIO) }
-        fileChip = chip("\u2193 " + getString(R.string.ml_pod_save_file_short)) { askWhere(TubeExport.EPISODE) }
-        offlineChip = chip("") { toggleOffline() }
-        saves.addView(mp4Chip)
-        saves.addView(soundChip)
-        saves.addView(fileChip)
-        saves.addView(offlineChip)
-        info.addView(saves)
         exportView = TextView(this).apply {
             textSize = 13f
             setTextColor(UiKit.secondary(this@YtPlayerActivity))
-            setPadding(0, 10.dpToPx(), 0, 0)
+            setPadding(side, 12.dpToPx(), side, 0)
             isVisible = false
         }
         info.addView(exportView)
         info.addView(statusView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = 16.dpToPx()
+            setMargins(side, 16.dpToPx(), side, 0)
         })
-        root.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        infoScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(info, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        root.addView(infoScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(UiKit.line(this@YtPlayerActivity))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+    }
+
+    /** The small title of a group of the page ("PLAYBACK"). */
+    private fun section(label: String) = TextView(this).apply {
+        text = label.uppercase()
+        textSize = 11.5f
+        letterSpacing = 0.08f
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(UiKit.secondary(this@YtPlayerActivity))
+        setPadding(18.dpToPx(), 18.dpToPx(), 18.dpToPx(), 10.dpToPx())
+    }
+
+    /** A tile of the playback group: an icon or a small label over its name. */
+    private fun card(icon: Int?, label: String, value: TextView?, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = UiKit.border(this@YtPlayerActivity, 14, UiKit.card(this@YtPlayerActivity))
+        foreground = UiKit.ripple(this@YtPlayerActivity)
+        setPadding(12.dpToPx(), 12.dpToPx(), 10.dpToPx(), 12.dpToPx())
+        minimumHeight = 64.dpToPx()
+        isClickable = true
+        isFocusable = true
+        contentDescription = label
+        setOnClickListener { onClick() }
+        if (icon != null) addView(UiKit.icon(this@YtPlayerActivity, icon, sizeDp = 20))
+        addView(TextView(this@YtPlayerActivity).apply {
+            text = label
+            textSize = if (value != null) 11.5f else 13f
+            setTextColor(if (value != null) UiKit.secondary(this@YtPlayerActivity) else UiKit.primary(this@YtPlayerActivity))
+            setPadding(0, if (icon != null) 6.dpToPx() else 0, 0, 0)
+        })
+        if (value != null) addView(value.apply {
+            textSize = 15f
+            setTextColor(UiKit.primary(this@YtPlayerActivity))
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, 2.dpToPx(), 0, 0)
+        })
+    }
+
+    /** Changes the icon and the label of a [UiKit.toolButton]. */
+    private fun setTool(tool: LinearLayout, icon: Int, label: String) {
+        (tool.getChildAt(0) as? ImageView)?.setImageResource(icon)
+        (tool.getChildAt(1) as? TextView)?.text = label
+        tool.contentDescription = label
     }
 
     private fun chip(label: String, onClick: () -> Unit) = TextView(this).apply {
@@ -926,6 +1266,7 @@ class YtPlayerActivity : AppCompatActivity() {
 
     companion object {
         private const val SEEK_STEP_MS = 10_000
+        private const val DESC_LINES = 4
         private const val ACTION_PIP_TOGGLE = "app.olauncher.tube.PIP_TOGGLE"
         private const val ACTION_PIP_AUDIO = "app.olauncher.tube.PIP_AUDIO"
         private const val HIDE_DELAY_MS = 3_000L
