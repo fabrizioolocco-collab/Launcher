@@ -1232,6 +1232,7 @@
     <string name="ml_yt_remove">Remove</string>
     <string name="ml_yt_remove_q">Remove %s from your channels?</string>
     <string name="ml_yt_error">It didn\'t load. Tap to try again.</string>
+    <string name="ml_yt_no_streams">YouTube gave no stream that plays.</string>
     <string name="ml_yt_retry">Try again</string>
     <string name="ml_yt_no_results">Nothing found</string>
     <string name="ml_yt_quality">%dp</string>

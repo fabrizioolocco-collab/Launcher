@@ -240,20 +240,25 @@ class YtPlayerActivity : AppCompatActivity() {
             // Refused before it ever played: the next way of these streams, then the next client
             tried.add(streams.client + "/" + usedMode + " " + reason(error))
             mode = usedMode + 1
-            if (modes(streams).any { it >= mode }) play(position)
-            else if (streams.clientIndex + 1 < YouTubeApi.clientCount) {
-                clientFrom = streams.clientIndex + 1
-                mode = 0
-                load(position)
-            } else if (fromSaved) {
-                // The way remembered no longer works: all of them again, from the first
-                YtStore.setPath(this@YtPlayerActivity, 0)
-                fromSaved = false
-                mode = 0
-                clientFrom = 0
-                load(position)
-            } else showError(tried.joinToString("\n"))
+            tryNext(streams, position)
         }
+    }
+
+    /** The next way to play: a later way of these streams, else the next client, else all again from the first. */
+    private fun tryNext(streams: YtStreams, position: Long) {
+        if (modes(streams).any { it >= mode }) play(position)
+        else if (streams.clientIndex + 1 < YouTubeApi.clientCount) {
+            clientFrom = streams.clientIndex + 1
+            mode = 0
+            load(position)
+        } else if (fromSaved) {
+            // The way remembered no longer works: all of them again, from the first
+            YtStore.setPath(this, 0)
+            fromSaved = false
+            mode = 0
+            clientFrom = 0
+            load(position)
+        } else showError(tried.joinToString("\n").ifBlank { getString(R.string.ml_yt_no_streams) })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -410,7 +415,8 @@ class YtPlayerActivity : AppCompatActivity() {
             spinner.isVisible = false
             val streams = result.getOrNull()
             if (streams == null) {
-                showError((tried + listOfNotNull(result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() })).joinToString("\n"))
+                showError((tried + listOfNotNull(result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() })).joinToString("\n")
+                    .ifBlank { getString(R.string.ml_yt_no_streams) })
                 return@launch
             }
             now.streams = streams
@@ -462,7 +468,9 @@ class YtPlayerActivity : AppCompatActivity() {
             use == 1 && streams.muxedUrl != null -> progressive(streams.muxedUrl)
             use == 2 && streams.hlsUrl != null -> HlsMediaSource.Factory(plain).createMediaSource(item(streams.hlsUrl))
             else -> {
-                showError(tried.joinToString("\n"))
+                // The way remembered is gone from these streams (YouTube dropped it): the next one, not an error
+                tried.add(streams.client + "/" + mode + " -")
+                tryNext(streams, position)
                 return
             }
         }

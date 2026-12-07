@@ -1229,6 +1229,7 @@
     <string name="ml_yt_remove">Rimuovi</string>
     <string name="ml_yt_remove_q">Rimuovere %s dai tuoi canali?</string>
     <string name="ml_yt_error">Non si è caricato. Tocca per riprovare.</string>
+    <string name="ml_yt_no_streams">YouTube non ha dato nessun flusso riproducibile.</string>
     <string name="ml_yt_retry">Riprova</string>
     <string name="ml_yt_no_results">Nessun risultato</string>
     <string name="ml_yt_quality">%dp</string>
