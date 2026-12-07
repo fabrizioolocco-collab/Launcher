@@ -488,6 +488,12 @@ class EssentialHome(
                     renderPage()
                 }
             },
+            // A red card swiped to the left dismisses the app's notifications
+            onSwipeLeft = if (!inGrid && item.count > 0) ({
+                item.clear()
+                // Gone at once; the counts that follow redraw the page anyway
+                page.postDelayed({ if (full) renderPage() }, 400)
+            }) else null,
         ))
     }
 

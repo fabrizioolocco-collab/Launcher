@@ -437,8 +437,17 @@ class HomeWidgetsController(
         /** The menu of the icon on home; null for an app that is not there. */
         val menu: (() -> Unit)?,
         /** What [movePageItem] takes to move the icon on home's grid; null for an app that is not there. */
-        val key: Any?, val open: () -> Unit,
+        val key: Any?,
+        /** Dismisses its notifications (a swipe to the left on its red card). */
+        val clear: () -> Unit = {},
+        val open: () -> Unit,
     )
+
+    /** Dismisses every notification of these apps. */
+    private fun clearNotifications(list: List<AppModel.App>) {
+        val listener = app.olauncher.helper.NotificationListener.instance ?: return
+        listener.dismissAll(list.flatMap { listener.activeFor(it.appPackage, it.user.toString()) }.map { it.key })
+    }
 
     /**
      * On the page of apps [from] was dragged onto [to]: it takes its place in the order, and the
@@ -470,7 +479,7 @@ class HomeWidgetsController(
         fun appItem(app: AppModel.App, menu: (() -> Unit)?, key: Any? = null) = PageItem(
             app.appLabel, notificationCount(app),
             { size -> withContext(Dispatchers.IO) { IconPackManager.getIcon(context, app.appPackage, app.activityClassName, app.user, iconPack, size) } },
-            menu, key,
+            menu, key, { clearNotifications(listOf(app)) },
         ) {
             if (notificationCount(app) > 0) NotificationBadge.showNotifications(activity, app) { onLaunchApp(app) }
             else onLaunchApp(app)
@@ -490,7 +499,7 @@ class HomeWidgetsController(
                             IconPackManager.getIcon(context, app.appPackage, app.activityClassName, app.user, iconPack, s)
                         }
                     }
-                }, { showIconMenu(item) }, item) { openFolder(item) }
+                }, { showIconMenu(item) }, item, { clearNotifications(inside) }) { openFolder(item) }
             } else findApp(item)?.let { items += appItem(it, { showIconMenu(item) }, item) }
         }
         val onHome = appKeys() + exclude

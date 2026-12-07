@@ -23,6 +23,8 @@ class TileDrag(
     private val onClick: () -> Unit,
     private val onMenu: () -> Unit,
     private val onDrop: (View) -> Unit,
+    /** A swipe to the left, when not null: the tile slides out and this runs. */
+    private val onSwipeLeft: (() -> Unit)? = null,
 ) : View.OnTouchListener {
 
     private val slop = ViewConfiguration.get(view.context).scaledTouchSlop
@@ -31,6 +33,7 @@ class TileDrag(
     private var armed = false
     private var dragging = false
     private var moved = false
+    private var swiping = false
     private var over: View? = null
 
     private val arm = Runnable {
@@ -52,6 +55,7 @@ class TileDrag(
                 armed = false
                 dragging = false
                 moved = false
+                swiping = false
                 v.isPressed = true
                 v.postDelayed(arm, ViewConfiguration.getLongPressTimeout().toLong())
             }
@@ -63,6 +67,15 @@ class TileDrag(
                         moved = true
                         v.removeCallbacks(arm)
                         v.isPressed = false
+                        // Sideways to the left: the tile follows the finger
+                        if (onSwipeLeft != null && dx < 0 && abs(dx) > abs(dy)) {
+                            swiping = true
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                    }
+                    if (swiping) {
+                        v.translationX = dx.coerceAtMost(0f)
+                        v.alpha = 1f - (abs(v.translationX) / v.width.coerceAtLeast(1)).coerceIn(0f, 0.7f)
                     }
                 } else if (canDrag() && (dragging || far)) {
                     dragging = true
@@ -74,6 +87,15 @@ class TileDrag(
             MotionEvent.ACTION_UP -> {
                 v.removeCallbacks(arm)
                 v.isPressed = false
+                if (swiping) {
+                    swiping = false
+                    if (-v.translationX > v.width * 0.35f) {
+                        v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        v.animate().translationX(-v.width.toFloat() * 1.2f).alpha(0f).setDuration(150)
+                            .withEndAction { onSwipeLeft?.invoke() }.start()
+                    } else v.animate().translationX(0f).alpha(1f).setDuration(150).start()
+                    return true
+                }
                 val target = over
                 mark(null)
                 lift(false)
@@ -86,6 +108,11 @@ class TileDrag(
             MotionEvent.ACTION_CANCEL -> {
                 v.removeCallbacks(arm)
                 v.isPressed = false
+                // lift() below slides it back
+                if (swiping) {
+                    swiping = false
+                    v.alpha = 1f
+                }
                 mark(null)
                 lift(false)
             }
