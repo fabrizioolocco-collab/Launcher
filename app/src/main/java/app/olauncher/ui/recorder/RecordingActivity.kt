@@ -1,5 +1,6 @@
 package app.olauncher.ui.recorder
 
+import android.app.TimePickerDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -37,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Calendar
 
 /**
  * A recording: its player, its transcript and its AI write-ups (one chip each), with the tools to
@@ -689,6 +691,7 @@ class RecordingActivity : AppCompatActivity() {
                 }
             },
         )
+        if (AudioCut.canCut(audio)) entries += MenuEntry(getString(R.string.ml_rec_cut), icon = R.drawable.ic_m_crop) { cutAtTime() }
         if (shown != RecorderStore.transcript(audio) && shown.isFile) {
             val file = shown
             entries += MenuEntry(getString(R.string.ml_rec_delete_write_up, RecorderStore.titleOf(audio, file)), icon = R.drawable.ic_m_delete, destructive = true) {
@@ -706,6 +709,73 @@ class RecordingActivity : AppCompatActivity() {
             }
         }
         showMenuDialog(audio.nameWithoutExtension, entries)
+    }
+
+    // ---------------------------------------------------------------- cut at a time of the clock
+
+    /** The meeting ended at 17:30 but the recorder went on: everything after a time of the clock goes. */
+    private fun cutAtTime() {
+        if (RecorderJobs.isBusy(audio) || RecorderService.state.value?.file == audio) return showToast(getString(R.string.ml_rec_busy))
+        val duration = try {
+            player?.duration?.toLong() ?: 0L
+        } catch (e: Exception) {
+            0L
+        }
+        if (duration <= 0) return showToast(getString(R.string.ml_rec_cannot))
+        val line = RecorderStore.timeline(this, audio, duration)
+        val format = android.text.format.DateFormat.getTimeFormat(this)
+        fun hour(time: Long) = format.format(java.util.Date(time))
+        val end = Calendar.getInstance().apply { timeInMillis = line.end }
+        TimePickerDialog(this, { _, h, m ->
+            // The time chosen, on the day the recording started (or the next one, past midnight)
+            val pick = Calendar.getInstance().apply {
+                timeInMillis = line.start
+                set(Calendar.HOUR_OF_DAY, h)
+                set(Calendar.MINUTE, m)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (pick.timeInMillis < line.start - 60_000 && end.get(Calendar.DAY_OF_YEAR) != Calendar.getInstance().apply { timeInMillis = line.start }.get(Calendar.DAY_OF_YEAR))
+                pick.add(Calendar.DAY_OF_YEAR, 1)
+            val time = pick.timeInMillis
+            val keep = line.audioAt(time)
+            when {
+                time < line.start || keep < 1000 -> showToast(getString(R.string.ml_rec_cut_before, hour(time)), android.widget.Toast.LENGTH_LONG)
+                time >= line.end || keep >= duration - 1000 -> showToast(getString(R.string.ml_rec_cut_after, hour(line.end)), android.widget.Toast.LENGTH_LONG)
+                else -> confirmCut(time, keep, duration, hour(time))
+            }
+        }, end.get(Calendar.HOUR_OF_DAY), end.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(this)).apply {
+            setTitle(getString(R.string.ml_rec_cut_span, hour(line.start), hour(line.end)))
+        }.show()
+    }
+
+    private fun confirmCut(time: Long, keep: Long, duration: Long, label: String) {
+        val transcript = RecorderStore.transcript(audio).isFile
+        val message = getString(R.string.ml_rec_cut_confirm, label, RecorderStore.clock(duration - keep)) +
+            if (transcript) "\n\n" + getString(R.string.ml_rec_cut_transcript) else ""
+        showConfirmDialog(getString(R.string.ml_rec_cut), message, getString(R.string.ml_rec_cut_button)) {
+            pause()
+            // The player holds the file: it lets go before the file is replaced
+            try {
+                player?.release()
+            } catch (ignored: Exception) {
+            }
+            player = null
+            val app = applicationContext
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) { AudioCut.cut(app, audio, keep, time) }
+                if (result == null) {
+                    showToast(getString(R.string.ml_rec_cannot))
+                    preparePlayer()
+                    return@launch
+                }
+                showToast(getString(if (result == AudioCut.Transcript.KEPT) R.string.ml_rec_cut_transcript_kept else R.string.ml_rec_cut_done, label),
+                    android.widget.Toast.LENGTH_LONG)
+                RecorderJobs.changed()
+                finish()
+                open(this@RecordingActivity, audio)
+            }
+        }
     }
 
     companion object {

@@ -202,6 +202,50 @@ object RecorderStore {
         return audio.delete()
     }
 
+    // ---- what time of the clock each point of a recording was ----
+
+    /**
+     * The pauses of a recording made here, kept under the time its file was last written (which a
+     * rename or a move keeps), so the recording can be placed on the clock: it ended when its file
+     * was written, and it started its length plus its pauses before that.
+     */
+    private fun gapsKey(audio: File) = "gaps:" + audio.lastModified() / 1000
+
+    fun setGaps(ctx: Context, audio: File, gaps: List<LongArray>) = prefs(ctx).edit {
+        putString(gapsKey(audio), gaps.joinToString(";") { it[0].toString() + "," + it[1] })
+    }
+
+    fun gaps(ctx: Context, audio: File): List<LongArray> =
+        prefs(ctx).getString(gapsKey(audio), null).orEmpty().split(';').mapNotNull { item ->
+            val parts = item.split(',')
+            val at = parts.getOrNull(0)?.toLongOrNull()
+            val length = parts.getOrNull(1)?.toLongOrNull()
+            if (at != null && length != null && length >= 0) longArrayOf(at, length) else null
+        }.sortedBy { it[0] }
+
+    fun dropGaps(ctx: Context, audio: File) = prefs(ctx).edit { remove(gapsKey(audio)) }
+
+    /** A recording placed on the clock: [start] and [end] in ms of the clock, [duration] of sound in ms. */
+    class Timeline(val start: Long, val end: Long, val duration: Long, val gaps: List<LongArray>) {
+        /** The point of the sound heard at the clock time [time]; in a pause, where the sound went on. */
+        fun audioAt(time: Long): Long {
+            var before = 0L
+            for (gap in gaps) {
+                val pauseStart = start + gap[0] + before
+                if (time < pauseStart) return time - start - before
+                if (time < pauseStart + gap[1]) return gap[0]
+                before += gap[1]
+            }
+            return (time - start - before).coerceAtMost(duration)
+        }
+    }
+
+    fun timeline(ctx: Context, audio: File, duration: Long): Timeline {
+        val gaps = gaps(ctx, audio)
+        val end = audio.lastModified()
+        return Timeline(end - duration - gaps.sumOf { it[1] }, end, duration, gaps)
+    }
+
     /** "1:02:03" or "02:03". */
     fun clock(millis: Long): String {
         val s = millis / 1000

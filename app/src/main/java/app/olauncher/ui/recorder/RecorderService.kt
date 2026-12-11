@@ -35,6 +35,10 @@ class RecorderService : Service() {
     private var recorder: MediaRecorder? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
+    /** The pauses of the recording going on, (audio ms, ms of clock it lasted): to tell later what time each point was. */
+    private val gaps = ArrayList<LongArray>()
+    private var pausedAt = 0L
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -73,6 +77,7 @@ class RecorderService : Service() {
         recorder = started
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "minimalauncher:recorder").apply { acquire(MAX_RECORDING) }
+        gaps.clear()
         state.value = State(file, false, 0, SystemClock.elapsedRealtime())
     }
 
@@ -119,6 +124,7 @@ class RecorderService : Service() {
         } catch (e: Exception) {
             return
         }
+        pausedAt = System.currentTimeMillis()
         state.value = State(s.file, true, s.elapsed(), 0)
         refresh(true, s.elapsed())
     }
@@ -132,6 +138,7 @@ class RecorderService : Service() {
         } catch (e: Exception) {
             return
         }
+        gaps += longArrayOf(s.elapsed(), System.currentTimeMillis() - pausedAt)
         state.value = State(s.file, false, s.elapsed(), SystemClock.elapsedRealtime())
         refresh(false, s.elapsed())
     }
@@ -146,6 +153,8 @@ class RecorderService : Service() {
         val r = recorder ?: return
         recorder = null
         val file = state.value?.file
+        // Stopped while paused: the file is closed now, but its sound ended at the pause
+        state.value?.takeIf { it.paused }?.let { gaps += longArrayOf(it.elapsed(), System.currentTimeMillis() - pausedAt) }
         try {
             r.stop()
         } catch (e: Exception) {
@@ -164,6 +173,8 @@ class RecorderService : Service() {
         state.value = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (file != null && file.length() == 0L) file.delete()
+        if (file != null && file.isFile && gaps.isNotEmpty()) RecorderStore.setGaps(this, file, gaps.toList())
+        gaps.clear()
         RecorderJobs.changed()
         if (file != null && file.isFile && RecorderStore.autoTranscribe(this) && RecorderJobs.transcriptBlocker(this) == null)
             RecorderJobs.transcribe(this, file)

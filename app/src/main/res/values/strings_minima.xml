@@ -1129,6 +1129,15 @@
     <string name="ml_rec_copied">Copied</string>
     <string name="ml_rec_share_audio">Share the audio</string>
     <string name="ml_rec_delete_recording">Delete the recording</string>
+    <string name="ml_rec_cut">Cut at a time…</string>
+    <string name="ml_rec_cut_span">Recorded from %1$s to %2$s</string>
+    <string name="ml_rec_cut_confirm">Cut the recording at %1$s? The last %2$s are deleted for good.</string>
+    <string name="ml_rec_cut_transcript">The transcript is cut there too; the AI write-ups already made stay as they are.</string>
+    <string name="ml_rec_cut_transcript_kept">Cut at %s. The transcript was edited by hand and stays as it was: transcribe again for one that ends there.</string>
+    <string name="ml_rec_cut_before">At %s the recording hadn\'t started yet</string>
+    <string name="ml_rec_cut_after">The recording ended at %s: there is nothing to cut</string>
+    <string name="ml_rec_cut_button">Cut</string>
+    <string name="ml_rec_cut_done">Recording cut at %s</string>
     <string name="ml_rec_delete_write_up">Delete «%1$s»</string>
     <string name="ml_rec_delete_confirm">Delete «%1$s» with its transcript and write-ups? This cannot be undone.</string>
     <string name="ml_rec_ai">AI</string>

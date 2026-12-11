@@ -1126,6 +1126,15 @@
     <string name="ml_rec_copied">Copiato</string>
     <string name="ml_rec_share_audio">Condividi l\'audio</string>
     <string name="ml_rec_delete_recording">Elimina la registrazione</string>
+    <string name="ml_rec_cut">Taglia a un orario…</string>
+    <string name="ml_rec_cut_span">Registrata dalle %1$s alle %2$s</string>
+    <string name="ml_rec_cut_confirm">Tagliare la registrazione alle %1$s? Gli ultimi %2$s vengono eliminati definitivamente.</string>
+    <string name="ml_rec_cut_transcript">Anche la trascrizione viene tagliata lì; i testi AI già fatti restano come sono.</string>
+    <string name="ml_rec_cut_transcript_kept">Tagliata alle %s. La trascrizione era stata modificata a mano e resta com\'è: rifalla per averne una che finisce lì.</string>
+    <string name="ml_rec_cut_before">Alle %s la registrazione non era ancora iniziata</string>
+    <string name="ml_rec_cut_after">La registrazione è finita alle %s: non c\'è niente da tagliare</string>
+    <string name="ml_rec_cut_button">Taglia</string>
+    <string name="ml_rec_cut_done">Registrazione tagliata alle %s</string>
     <string name="ml_rec_delete_write_up">Elimina «%1$s»</string>
     <string name="ml_rec_delete_confirm">Eliminare «%1$s» con la trascrizione e gli elaborati? Non si può annullare.</string>
     <string name="ml_rec_ai">AI</string>
