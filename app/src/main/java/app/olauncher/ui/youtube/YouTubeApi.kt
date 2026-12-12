@@ -72,30 +72,33 @@ object YouTubeApi {
     }
 
     private val players = listOf(
+        // Apple Vision: its addresses play with no token and no script (not the videos made for kids)
+        Client(
+            "101", "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+            JSONObject().put("clientName", "VISIONOS").put("clientVersion", "1.02").put("deviceMake", "Apple")
+                .put("deviceModel", "RealityDevice17,1").put("osName", "visionOS").put("osVersion", "26.5.23O471")
+        ),
+        // YouTube Create for iPhone: H.264 and AAC only, no token either; it also plays the videos made for kids
+        Client(
+            "92", "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+            JSONObject().put("clientName", "IOS_PRODUCER").put("clientVersion", "0.147.945").put("deviceMake", "Apple")
+                .put("deviceModel", "iPhone16,2").put("osName", "iPhone").put("osVersion", "18.3.2.22D82")
+        ),
+        // These now mostly want a token to fetch their streams (HTTP 403): kept last, for when they don't
         Client(
             "28", "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
             JSONObject().put("clientName", "ANDROID_VR").put("clientVersion", "1.65.10").put("deviceMake", "Oculus")
                 .put("deviceModel", "Quest 3").put("androidSdkVersion", 32).put("osName", "Android").put("osVersion", "12L")
         ),
-        // The Android app without its SDK level: YouTube still gives it addresses that play as they are
         Client(
-            "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
-            JSONObject().put("clientName", "ANDROID").put("clientVersion", "20.10.38").put("osName", "Android").put("osVersion", "14")
-        ),
-        Client(
-            "28", "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
-            JSONObject().put("clientName", "ANDROID_VR").put("clientVersion", "1.62.27").put("deviceMake", "Oculus")
-                .put("deviceModel", "Quest 3").put("androidSdkVersion", 32).put("osName", "Android").put("osVersion", "12L")
-        ),
-        Client(
-            "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-            JSONObject().put("clientName", "IOS").put("clientVersion", "20.10.4").put("deviceMake", "Apple")
+            "5", "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+            JSONObject().put("clientName", "IOS").put("clientVersion", "21.26.4").put("deviceMake", "Apple")
                 .put("deviceModel", "iPhone16,2").put("osName", "iPhone").put("osVersion", "18.3.2.22D82")
         ),
         Client(
-            "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14; en_US; Pixel 8 Build/AP2A.240805.005) gzip",
-            JSONObject().put("clientName", "ANDROID").put("clientVersion", "20.10.38").put("androidSdkVersion", 34)
-                .put("osName", "Android").put("osVersion", "14")
+            "3", "com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip",
+            JSONObject().put("clientName", "ANDROID").put("clientVersion", "21.26.364").put("androidSdkVersion", 30)
+                .put("osName", "Android").put("osVersion", "11")
         )
     )
 
