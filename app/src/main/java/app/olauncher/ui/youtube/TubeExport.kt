@@ -129,7 +129,7 @@ object TubeExport {
     }
 
     private fun saveVideo(ctx: Context, item: YtVideo, audioOnly: Boolean, target: Uri, work: File, progress: (Int) -> Unit) {
-        if (YouTubeApi.visitor == null) YouTubeApi.visitor = YtStore.visitor(ctx)
+        YouTubeApi.prepare(ctx)
         // The client and the way that play on this phone (the player found them) are the ones to save from too
         val path = YtStore.path(ctx)
         val streams = try {

@@ -4,6 +4,7 @@ import android.util.Xml
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -69,9 +70,11 @@ object YouTubeApi {
     /** The clients asked for the streams, in order: their addresses play as they are. */
     private class Client(val id: String, val agent: String, val fields: JSONObject) {
         val version: String get() = fields.getString("clientVersion")
+        val key: String get() = fields.optString("clientName") + " " + version
     }
 
-    private val players = listOf(
+    /** The clients written here, for when the list kept up to date can't be had. */
+    private val builtIn = listOf(
         // Apple Vision: its addresses play with no token and no script (not the videos made for kids)
         Client(
             "101", "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
@@ -102,7 +105,109 @@ object YouTubeApi {
         )
     )
 
+    /**
+     * The clients asked now: the list that yt-dlp keeps up to date (YouTube changes which clients get
+     * streams every few months, and yt-dlp follows within days), then the ones written here.
+     */
+    @Volatile
+    private var players: List<Client> = builtIn
+
     val clientCount get() = players.size
+
+    /** Where the list read from yt-dlp is kept between one start and the next. */
+    @Volatile
+    private var clientsFile: File? = null
+    private var clientsTime = 0L
+    private var clientsAsked = 0L
+
+    private const val CLIENTS_SOURCE = "https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/yt_dlp/extractor/youtube/_base.py"
+
+    /** What a client needs from the phone before asking: the visitor kept and the list of clients kept. */
+    fun prepare(ctx: android.content.Context) {
+        if (visitor == null) visitor = YtStore.visitor(ctx)
+        if (clientsFile != null) return
+        val file = File(ctx.filesDir, "yt_clients.txt")
+        clientsFile = file
+        runCatching {
+            if (file.exists()) {
+                val list = parseClients(file.readText())
+                if (list.isNotEmpty()) {
+                    players = merge(list)
+                    clientsTime = file.lastModified()
+                }
+            }
+        }
+    }
+
+    /**
+     * Reads the list again from yt-dlp when it is a day old, or when [force] (no client gave streams)
+     * and it was not read in the last ten minutes. True when the list has changed.
+     */
+    @Synchronized
+    private fun refreshClients(force: Boolean): Boolean {
+        val now = System.currentTimeMillis()
+        if (!force && now - clientsTime < 24 * 3600_000L) return false
+        if (now - clientsAsked < 10 * 60_000L) return false
+        clientsAsked = now
+        return runCatching {
+            val conn = URL(CLIENTS_SOURCE).openConnection() as HttpURLConnection
+            val text = try {
+                conn.connectTimeout = 6000
+                conn.readTimeout = 8000
+                if (conn.responseCode !in 200..299) return false
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                conn.disconnect()
+            }
+            val list = parseClients(text)
+            if (list.isEmpty()) return false
+            clientsTime = now
+            clientsFile?.let { f -> runCatching { f.writeText(text) } }
+            val merged = merge(list)
+            val changed = merged.map { it.key } != players.map { it.key }
+            players = merged
+            changed
+        }.getOrDefault(false)
+    }
+
+    /** The clients read first, then those written here that they don't already name. */
+    private fun merge(read: List<Client>): List<Client> {
+        val keys = read.map { it.key }.toSet()
+        return read + builtIn.filter { it.key !in keys }
+    }
+
+    /**
+     * The clients of yt-dlp that this app can use: their stream addresses come ready (no YouTube script
+     * to run) and need no account. Those that need no token to fetch their streams come first.
+     */
+    private fun parseClients(source: String): List<Client> {
+        val start = source.indexOf("INNERTUBE_CLIENTS = {")
+        if (start < 0) return emptyList()
+        val end = source.indexOf("\n}\n", start).let { if (it < 0) source.length else it }
+        val body = source.substring(start, end)
+        val heads = Regex("""(?m)^    '([a-z0-9_]+)': \{""").findAll(body).toList()
+        val free = ArrayList<Client>()
+        val token = ArrayList<Client>()
+        for ((i, head) in heads.withIndex()) {
+            val block = body.substring(head.range.first, if (i + 1 < heads.size) heads[i + 1].range.first else body.length)
+                .lines().filterNot { it.trimStart().startsWith("#") }.joinToString("\n")
+            if (!block.contains("'REQUIRE_JS_PLAYER': False")) continue
+            if (block.contains("'REQUIRE_AUTH': True") || block.contains("INNERTUBE_HOST")) continue
+            fun str(key: String) = Regex("""'$key': '([^']*)'""").find(block)?.groupValues?.get(1)
+            val name = str("clientName") ?: continue
+            val version = str("clientVersion") ?: continue
+            val agent = str("userAgent") ?: continue
+            val id = Regex("""'INNERTUBE_CONTEXT_CLIENT_NAME': (\d+)""").find(block)?.groupValues?.get(1) ?: continue
+            val fields = JSONObject().put("clientName", name).put("clientVersion", version)
+            for (key in listOf("deviceMake", "deviceModel", "osName", "osVersion")) str(key)?.let { fields.put(key, it) }
+            Regex("""'androidSdkVersion': (\d+)""").find(block)?.groupValues?.get(1)?.toIntOrNull()?.let { fields.put("androidSdkVersion", it) }
+            val needsToken = block.contains("WEB_PO_TOKEN_POLICIES") ||
+                Regex("""StreamingProtocol\.HTTPS: GvsPoTokenPolicy\(\s*required=True""").containsMatchIn(block)
+            (if (needsToken) token else free) += Client(id, agent, fields)
+        }
+        // Those that want a token sometimes play all the same: after the others, a few of them
+        return free + token.take(3)
+    }
 
     /** The visitor YouTube takes us for: streams asked without one are often refused when they are fetched. */
     @Volatile
@@ -243,6 +348,19 @@ object YouTubeApi {
 
     /** The streams of a video, from the first client (from the [from]th on) that gives playable ones. */
     fun streams(videoId: String, from: Int = 0): YtStreams {
+        // A new list is taken only at the start: while the clients are run in turn, their places stay the same
+        if (from == 0) refreshClients(false)
+        try {
+            return streamsFrom(videoId, if (from < players.size) from else 0)
+        } catch (e: YtException) {
+            // None gave streams: the list may be old, YouTube may have just changed; with a new one, all again
+            if (refreshClients(true)) return streamsFrom(videoId, 0)
+            throw e
+        }
+    }
+
+    private fun streamsFrom(videoId: String, from: Int): YtStreams {
+        val players = players
         val refusals = ArrayList<String>()
         visitor()
         for (index in from until players.size) {

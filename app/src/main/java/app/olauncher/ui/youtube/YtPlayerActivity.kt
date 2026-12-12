@@ -437,7 +437,7 @@ class YtPlayerActivity : AppCompatActivity() {
             playEpisode(now, position)
             return
         }
-        if (YouTubeApi.visitor == null) YouTubeApi.visitor = YtStore.visitor(this)
+        YouTubeApi.prepare(this)
         loading = lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { YouTubeApi.streams(now.videoId, clientFrom) } }
             YouTubeApi.visitor?.let { YtStore.setVisitor(this@YtPlayerActivity, it) }
