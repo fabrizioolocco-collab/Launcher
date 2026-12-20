@@ -28,3 +28,24 @@ fed by the launcher (`helper/GarminBridge.kt`) through Garmin Connect. `garmin/b
 (SDK downloaded at build time; the watch's device files come from a public Docker image); the
 release workflow attaches the `.prg` to the release, and the `.iq` store package when the secret
 `GARMIN_KEY_BASE64` (the developer key) exists. It can't be built or run in the cloud session.
+
+## YouTube streaming (Tube)
+
+`ui/youtube/YouTubeApi.kt` asks YouTube's own `youtubei/v1/player` endpoint for a video's streams,
+one client after another, without an account. Only clients whose stream URLs come ready (no
+YouTube JS player to run for signatures) and need no PO token can play: the others answer the
+player request but their streams then fail with HTTP 403 (the player shows e.g. `ANDROID_VR/0 HTTP 403`).
+
+- The client list is not hard-coded any more: once a day, and at once when no client gives streams
+  (at most every 10 min), the app reads yt-dlp's `yt_dlp/extractor/youtube/_base.py` from
+  raw.githubusercontent.com (`INNERTUBE_CLIENTS`), keeps the clients with `REQUIRE_JS_PLAYER: False`,
+  no `REQUIRE_AUTH` and no `INNERTUBE_HOST`, puts first those whose HTTPS GVS PO token policy is
+  not `required=True`, and stores the file as `files/yt_clients.txt`. The `builtIn` list in the code
+  is the fallback, tried after them.
+- As of Dec 2026 the working clients are VISIONOS and IOS_PRODUCER (H.264 + AAC only); ANDROID_VR,
+  ANDROID and IOS get 403 on their streams. yt-dlp's `_DEFAULT_JSLESS_CLIENTS` in `_video.py` says
+  which client yt-dlp itself relies on without JS.
+- If playback breaks again: compare with yt-dlp's current `_base.py`/`_video.py` (clients, versions,
+  user agents, PO token policies) and update `builtIn`; if yt-dlp's own parsing format changed,
+  fix `parseClients`. If no JS-less client without a PO token is left, the app would need to run
+  YouTube's player JS or produce PO tokens, a much larger change.
