@@ -21,6 +21,12 @@ pushing the commits:
 After every change pushed for the user, publish a new version right away (next X.Y, e.g. 0.92 -> 0.93)
 without waiting to be asked: the user installs every change from Obtainium.
 
+## Home layout
+
+`fragment_home.xml` exists twice, in `layout/` and `layout-land/`: a view added to one goes in the other too,
+or its binding becomes nullable and the build fails. `ui/ClaudeButtons.kt` is the capsule next to the search
+bar (Claude to talk / to write): it uses the shortcuts published by the Claude app, whose voice one is not documented.
+
 ## Garmin watch app
 
 `garmin/` is a Connect IQ app (Monkey C) for the Instinct 3 Solar 45mm: today's events and todos,

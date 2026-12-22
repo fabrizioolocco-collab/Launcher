@@ -280,6 +280,50 @@
                     app:tint="?attr/primaryColor" />
             </LinearLayout>
 
+            <!-- Claude, to talk and to write (see ClaudeButtons); the box goes away on the search page -->
+            <FrameLayout
+                android:id="@+id/claudeBox"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp">
+
+                <LinearLayout
+                    android:id="@+id/claudeCapsule"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_search_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="2dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/claudeVoice"
+                        android:layout_width="44dp"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/ml_claude_voice"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:paddingHorizontal="11dp"
+                        android:src="@drawable/ic_m_wave"
+                        app:tint="?attr/primaryColor" />
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="22dp"
+                        android:background="?attr/cardStrokeColor" />
+
+                    <ImageView
+                        android:id="@+id/claudeWrite"
+                        android:layout_width="44dp"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/ml_claude_write"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:paddingHorizontal="11dp"
+                        android:src="@drawable/ic_m_edit"
+                        app:tint="?attr/primaryColor" />
+                </LinearLayout>
+            </FrameLayout>
+
             <ImageView
                 android:id="@+id/bookmarksButton"
                 android:layout_width="48dp"
