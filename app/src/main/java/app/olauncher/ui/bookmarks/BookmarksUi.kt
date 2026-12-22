@@ -271,7 +271,7 @@ object BookmarksUi {
         val siblings = BookmarkStore.bookmarksIn(ctx, b.folder)
         val index = siblings.indexOfFirst { it.id == b.id }
         val browsers = browsers(ctx)
-        val defaultName = SamsungBrowser.installed(ctx)?.let { pkg -> browsers.firstOrNull { it.first == pkg }?.second }
+        val defaultName = WebBrowser.installed(ctx)?.let { pkg -> browsers.firstOrNull { it.first == pkg }?.second }
             ?: ctx.getString(R.string.ml_bm_browser_default)
         val browserName = browsers.firstOrNull { it.first == b.browser }?.second ?: defaultName
         val entries = mutableListOf(
@@ -546,8 +546,8 @@ object BookmarksUi {
 
     fun open(ctx: Context, b: Bookmark, browser: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(b.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Samsung Internet unless the bookmark has a browser of its own
-        val pkg = browser.ifEmpty { SamsungBrowser.installed(ctx).orEmpty() }
+        // Chrome unless the bookmark has a browser of its own
+        val pkg = browser.ifEmpty { WebBrowser.installed(ctx).orEmpty() }
         if (pkg.isNotEmpty()) intent.setPackage(pkg)
         try {
             ctx.startActivity(intent)

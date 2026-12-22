@@ -44,6 +44,7 @@ import app.olauncher.data.BookmarkStore
 import app.olauncher.helper.DetoxManager
 import app.olauncher.helper.showKeyboard
 import app.olauncher.ui.bookmarks.BookmarksUi
+import app.olauncher.ui.bookmarks.WebBrowser
 import app.olauncher.helper.IconPackManager
 import app.olauncher.helper.MediaThumbnails
 import app.olauncher.helper.MenuEntry
@@ -250,13 +251,13 @@ class HomeSearchController(
         openWeb(q)
     }
 
-    /** The web search of [q] (Google's page when empty), in Samsung Internet when installed. */
+    /** The web search of [q] (Google's page when empty), in Chrome when installed. */
     private fun openWeb(q: String) {
         val url = if (q.isEmpty()) "https://www.google.com" else "https://www.google.com/search?q=" + URLEncoder.encode(q, "UTF-8")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        // Samsung Internet when installed, otherwise the default browser
+        // Chrome when installed, otherwise the default browser
         try {
-            activity.startActivity(Intent(intent).setPackage(SAMSUNG_INTERNET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            activity.startActivity(Intent(intent).setPackage(WebBrowser.PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             leave()
         } catch (e: Exception) {
             open(intent)
@@ -1329,7 +1330,6 @@ class HomeSearchController(
         private const val MAX_SCANNED = 30_000
         private const val FOLDER_CACHE_MS = 10 * 60_000L
         private const val SOLID_EXPLORER = "pl.solidexplorer2"
-        private const val SAMSUNG_INTERNET = "com.sec.android.app.sbrowser"
         private const val PLAY_STORE = "com.android.vending"
         private const val SPOTIFY = "com.spotify.music"
         private const val YOUTUBE = "com.google.android.youtube"
