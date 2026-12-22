@@ -90,7 +90,7 @@ class HomeNewsController(
     // ---------------------------------------------------------------- menus
 
     /** Long press on an empty cell of the home grid: what to put there (or elsewhere on home). */
-    fun showHomeMenu(openSettings: () -> Unit, addApp: () -> Unit, addWidget: () -> Unit, addFolder: () -> Unit, parking: () -> Unit, detox: () -> Unit, onLockChanged: () -> Unit) {
+    fun showHomeMenu(openSettings: () -> Unit, addApp: () -> Unit, addWidget: () -> Unit, addFolder: () -> Unit, parking: () -> Unit, detox: () -> Unit, claude: ClaudeButtons, onLockChanged: () -> Unit) {
         // The lock on top; while it's on, nothing can be added to home
         val lock = MenuEntry(context.getString(R.string.ml_home_lock), checked = prefs.homeLocked, icon = R.drawable.ic_m_lock, onToggle = {
             prefs.homeLocked = it
@@ -110,6 +110,10 @@ class HomeNewsController(
                 MenuEntry(context.getString(R.string.ml_news_zone_show)) { grid.showNewsStrip() },
                 MenuEntry(context.getString(R.string.ml_explorer)) { FileExplorerActivity.openRoots(context) },
                 MenuEntry(context.getString(R.string.ml_detox)) { detox() },
+                MenuEntry(context.getString(R.string.ml_claude_buttons), checked = claude.shown, icon = R.drawable.ic_m_wave, onToggle = {
+                    claude.setShown(it)
+                    true
+                }),
                 MenuEntry(context.getString(R.string.ml_settings), section = "") { openSettings() },
             )
         )

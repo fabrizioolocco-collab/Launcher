@@ -103,6 +103,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
     private lateinit var detoxPage: DetoxPage
     private lateinit var search: HomeSearchController
+    private lateinit var claude: ClaudeButtons
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (::search.isInitialized) search.refresh()
@@ -227,6 +228,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             filePicker.launch(PickFiles.Request())
         }
 
+        claude = ClaudeButtons(requireContext(), binding.claudeCapsule, binding.claudeVoice, binding.claudeWrite, onBlocked = { detox.open() })
         search = HomeSearchController(
             activity = requireActivity(),
             column = binding.homeColumn,
@@ -238,7 +240,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             appsButton = binding.appsButton,
             resultsScroll = binding.searchResultsScroll,
             results = binding.searchResults,
-            homeViews = listOf(binding.homeScroll, binding.dockSlot, binding.detoxButton),
+            homeViews = listOf(binding.homeScroll, binding.dockSlot, binding.detoxButton, binding.claudeBox),
             prefs = prefs,
             scope = uiScope,
             // Hidden apps too: they're only kept out of the app list, the search finds every app
@@ -359,6 +361,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         detox.onResume()
         homeDetox.onResume()
         search.onHomeResumed()
+        claude.refresh()
         essential.onHomeResumed()
         app.olauncher.helper.TodoSync.onHome()
         if (!prefs.welcomeShown) {
@@ -891,6 +894,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     /** Home's own menu: lock, add an app, a widget or a folder, tools, the settings. */
     private fun showHomeMenu(cell: Pair<Int, Int>?) {
         news.showHomeMenu(
+            claude = claude,
             openSettings = {
                 try {
                     findNavController().navigate(R.id.action_mainFragment_to_settingsFragment)

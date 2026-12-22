@@ -1476,4 +1476,14 @@
     <string name="ml_todo_claude_sync">Sincronizza ora</string>
     <string name="ml_todo_claude_change">Cambia server o password</string>
     <string name="ml_todo_claude_disconnect">Scollega</string>
+    <!-- Claude buttons on home -->
+    <string name="ml_claude_voice">Parla con Claude</string>
+    <string name="ml_claude_write">Scrivi a Claude</string>
+    <string name="ml_claude_buttons">Pulsanti Claude</string>
+    <string name="ml_claude_opens">Questo pulsante apre</string>
+    <string name="ml_claude_auto">Automatico</string>
+    <string name="ml_claude_app">L\'app Claude</string>
+    <string name="ml_claude_hide">Nascondi i pulsanti Claude</string>
+    <string name="ml_claude_hidden">Nascosti. Per riaverli tieni premuto sulla home</string>
+    <string name="ml_claude_missing">L\'app Claude non è installata</string>
 </resources>

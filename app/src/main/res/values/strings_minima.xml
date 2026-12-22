@@ -1479,4 +1479,14 @@
     <string name="ml_todo_claude_sync">Sync now</string>
     <string name="ml_todo_claude_change">Change server or password</string>
     <string name="ml_todo_claude_disconnect">Disconnect</string>
+    <!-- Claude buttons on home -->
+    <string name="ml_claude_voice">Talk to Claude</string>
+    <string name="ml_claude_write">Write to Claude</string>
+    <string name="ml_claude_buttons">Claude buttons</string>
+    <string name="ml_claude_opens">This button opens</string>
+    <string name="ml_claude_auto">Automatic</string>
+    <string name="ml_claude_app">The Claude app</string>
+    <string name="ml_claude_hide">Hide the Claude buttons</string>
+    <string name="ml_claude_hidden">Hidden. Long press on home to have them back</string>
+    <string name="ml_claude_missing">The Claude app is not installed</string>
 </resources>
