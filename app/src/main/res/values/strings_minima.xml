@@ -1114,7 +1114,7 @@
     <string name="ml_rec_waiting">Groq\'s free limit reached: going on in %1$d s</string>
     <string name="ml_rec_channel_jobs">Transcripts and write-ups</string>
     <string name="ml_rec_error">%1$s: %2$s</string>
-    <string name="ml_rec_no_network">Groq can\'t be reached: check the connection</string>
+    <string name="ml_rec_no_network">Groq can\'t be reached, check the connection</string>
     <string name="ml_rec_no_speech">No speech found in the recording</string>
     <string name="ml_rec_too_long">The recording is too long to be sent and can\'t be cut into pieces</string>
     <string name="ml_rec_no_transcript">Transcribe the recording first</string>
@@ -1459,4 +1459,24 @@
     <string name="ml_garmin_show_done">Show todos just done</string>
     <string name="ml_garmin_link">Connection</string>
     <string name="ml_garmin_nothing_left">All done</string>
+    <!-- ToDo shared with Claude -->
+    <string name="ml_todo_claude">Claude</string>
+    <string name="ml_todo_claude_on">Connected</string>
+    <string name="ml_todo_claude_off">Not connected</string>
+    <string name="ml_todo_claude_url">Server address</string>
+    <string name="ml_todo_claude_next">Next</string>
+    <string name="ml_todo_claude_bad_url">That is not a valid https address</string>
+    <string name="ml_todo_claude_password">Server password</string>
+    <string name="ml_todo_claude_password_hint">The PASSWORD set on the server</string>
+    <string name="ml_todo_claude_connect">Connect</string>
+    <string name="ml_todo_claude_trying">Connecting…</string>
+    <string name="ml_todo_claude_ok">The connection works</string>
+    <string name="ml_todo_claude_wrong_password">Wrong password</string>
+    <string name="ml_todo_claude_server_error">The server answers with an error</string>
+    <string name="ml_todo_claude_no_network">The server can\'t be reached, check the address and the network</string>
+    <string name="ml_todo_claude_last">Last sync</string>
+    <string name="ml_todo_claude_never">never</string>
+    <string name="ml_todo_claude_sync">Sync now</string>
+    <string name="ml_todo_claude_change">Change server or password</string>
+    <string name="ml_todo_claude_disconnect">Disconnect</string>
 </resources>

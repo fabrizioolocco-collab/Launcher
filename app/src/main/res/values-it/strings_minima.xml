@@ -1456,4 +1456,24 @@
     <string name="ml_garmin_show_done">Mostra ToDo appena fatti</string>
     <string name="ml_garmin_link">Collegamento</string>
     <string name="ml_garmin_nothing_left">Tutto fatto</string>
+    <!-- ToDo shared with Claude -->
+    <string name="ml_todo_claude">Claude</string>
+    <string name="ml_todo_claude_on">Collegato</string>
+    <string name="ml_todo_claude_off">Non collegato</string>
+    <string name="ml_todo_claude_url">Indirizzo del server</string>
+    <string name="ml_todo_claude_next">Avanti</string>
+    <string name="ml_todo_claude_bad_url">Non è un indirizzo https valido</string>
+    <string name="ml_todo_claude_password">Password del server</string>
+    <string name="ml_todo_claude_password_hint">La PASSWORD impostata sul server</string>
+    <string name="ml_todo_claude_connect">Collega</string>
+    <string name="ml_todo_claude_trying">Collegamento…</string>
+    <string name="ml_todo_claude_ok">Il collegamento funziona</string>
+    <string name="ml_todo_claude_wrong_password">Password sbagliata</string>
+    <string name="ml_todo_claude_server_error">Il server risponde con un errore</string>
+    <string name="ml_todo_claude_no_network">Server non raggiungibile, controlla indirizzo e rete</string>
+    <string name="ml_todo_claude_last">Ultima sincronizzazione</string>
+    <string name="ml_todo_claude_never">mai</string>
+    <string name="ml_todo_claude_sync">Sincronizza ora</string>
+    <string name="ml_todo_claude_change">Cambia server o password</string>
+    <string name="ml_todo_claude_disconnect">Scollega</string>
 </resources>

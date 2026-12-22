@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -30,12 +31,14 @@ import app.olauncher.data.TodoDone
 import app.olauncher.data.TodoStore
 import app.olauncher.helper.CalendarEvents
 import app.olauncher.helper.MenuEntry
+import app.olauncher.helper.TodoSync
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.showColorPickerDialog
 import app.olauncher.helper.showConfirmDialog
 import app.olauncher.helper.showMenuDialog
 import app.olauncher.helper.showTextInputDialog
+import app.olauncher.helper.showToast
 import app.olauncher.ui.UiKit
 
 /**
@@ -71,6 +74,7 @@ class TodoActivity : AppCompatActivity() {
         super.onStart()
         TodoStore.addListener(listener)
         refresh()
+        TodoSync.onHome()
     }
 
     override fun onStop() {
@@ -423,6 +427,51 @@ class TodoActivity : AppCompatActivity() {
                 refresh()
                 true
             }),
+            MenuEntry(getString(R.string.ml_todo_claude), icon = R.drawable.ic_m_link,
+                value = getString(if (TodoSync.enabled) R.string.ml_todo_claude_on else R.string.ml_todo_claude_off)) {
+                if (TodoSync.enabled) showClaude() else connectClaude()
+            },
+        ))
+    }
+
+    /** The server the todos are shared with Claude through: its address, then its password. */
+    private fun connectClaude() {
+        showTextInputDialog(
+            getString(R.string.ml_todo_claude_url), TodoSync.url, "https://….up.railway.app", getString(R.string.ml_todo_claude_next),
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
+        ) { text ->
+            val url = TodoSync.cleanUrl(text)
+            if (url == null) {
+                showToast(getString(R.string.ml_todo_claude_bad_url))
+                return@showTextInputDialog
+            }
+            showTextInputDialog(
+                getString(R.string.ml_todo_claude_password), "", getString(R.string.ml_todo_claude_password_hint), getString(R.string.ml_todo_claude_connect),
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            ) { password ->
+                showToast(getString(R.string.ml_todo_claude_trying))
+                TodoSync.connect(url, password) { if (!isFinishing && !isDestroyed) showClaude() }
+            }
+        }
+    }
+
+    private fun showClaude() {
+        val state = when (TodoSync.problem) {
+            TodoSync.Problem.NONE -> R.string.ml_todo_claude_ok
+            TodoSync.Problem.PASSWORD -> R.string.ml_todo_claude_wrong_password
+            TodoSync.Problem.SERVER -> R.string.ml_todo_claude_server_error
+            TodoSync.Problem.NETWORK -> R.string.ml_todo_claude_no_network
+        }
+        val last = if (TodoSync.lastSync == 0L) getString(R.string.ml_todo_claude_never)
+        else android.text.format.DateUtils.getRelativeTimeSpanString(TodoSync.lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+        showMenuDialog(getString(R.string.ml_todo_claude), listOf(
+            MenuEntry(getString(state), icon = R.drawable.ic_m_info),
+            MenuEntry(getString(R.string.ml_todo_claude_last), value = last, icon = R.drawable.ic_m_timer),
+            MenuEntry(getString(R.string.ml_todo_claude_sync), icon = R.drawable.ic_m_repeat) {
+                TodoSync.syncSoon { if (!isFinishing && !isDestroyed) showClaude() }
+            },
+            MenuEntry(getString(R.string.ml_todo_claude_change), icon = R.drawable.ic_m_edit) { connectClaude() },
+            MenuEntry(getString(R.string.ml_todo_claude_disconnect), icon = R.drawable.ic_m_close) { TodoSync.disconnect() },
         ))
     }
 

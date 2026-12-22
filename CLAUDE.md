@@ -49,3 +49,15 @@ player request but their streams then fail with HTTP 403 (the player shows e.g. 
   user agents, PO token policies) and update `builtIn`; if yt-dlp's own parsing format changed,
   fix `parseClients`. If no JS-less client without a PO token is left, the app would need to run
   YouTube's player JS or produce PO tokens, a much larger change.
+
+## ToDo shared with Claude (MCP server)
+
+`server/` is the user's personal MCP server (Node, no dependencies, one JSON file on a volume), deployed by
+Railway from the default branch with root directory `/server`: a push that changes it redeploys it. It can be
+tested here: `cd server && npm test`. The repository is public: the password lives only in Railway's `PASSWORD`.
+
+The phone owns the todos. `helper/TodoSync.kt` POSTs all of them to `/sync` (when home opens, 3 s after a
+change, every 15 min) and takes Claude's changes as numbered operations (create, update, complete, delete)
+that it applies through `TodoStore`; `ack` + `epoch` tell the server which ones are done. The server shows
+Claude the last todos received with the waiting operations on top. The short field names (`t`, `d`, `h`, `a`,
+`r`...) are those of `Todo.toJson`: change them on both sides together.

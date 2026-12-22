@@ -360,6 +360,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         homeDetox.onResume()
         search.onHomeResumed()
         essential.onHomeResumed()
+        app.olauncher.helper.TodoSync.onHome()
         if (!prefs.welcomeShown) {
             prefs.welcomeShown = true
             detox.showPermissions()
