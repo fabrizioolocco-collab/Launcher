@@ -443,6 +443,8 @@ class MediaViewerActivity : AppCompatActivity() {
                 MediaThumbnails.load(lifecycleScope, image, file, 1024)
                 val controls = page.getChildAt(3) as VideoControls
                 controls.hideNow()
+                // The page may come from another video, which was muted: this one starts with its sound
+                controls.show(muted = false, speed = 1f)
                 video.setOnPreparedListener { controls.player = it }
                 val zoom = VideoZoom(page, video).also { video.tag = it }
                 zoom.reset()

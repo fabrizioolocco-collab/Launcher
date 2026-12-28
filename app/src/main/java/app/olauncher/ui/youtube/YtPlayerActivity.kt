@@ -374,12 +374,16 @@ class YtPlayerActivity : AppCompatActivity() {
         intent.removeExtra(EXTRA_START)
         if (id == null || (now != null && now.videoId == id && exo.playbackState != Player.STATE_IDLE)) {
             // Opened again from the notification, or on the video already playing
+            controls.show(muted = exo.volume == 0f, speed = exo.playbackParameters.speed)
             if (now == null) finish() else {
                 if (start >= 0) exo.seekTo(start)
                 showNow()
             }
             return
         }
+        // The player outlives this screen: muted once, it kept every later video silent with the audio icon on
+        exo.volume = 1f
+        controls.show(muted = false, speed = exo.playbackParameters.speed)
         YtPlayerService.savePosition()
         YtPlayerService.now = YtPlayerService.Now(
             id,

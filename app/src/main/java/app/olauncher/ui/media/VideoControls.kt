@@ -286,6 +286,17 @@ class VideoControls(
         onActivity()
     }
 
+    /**
+     * Shows the audio and the speed the player really has, without touching it: these controls may be
+     * new, or used again for another video, while the player keeps what was chosen before.
+     */
+    fun show(muted: Boolean, speed: Float) {
+        this.muted = muted
+        this.speed = speed
+        muteIcon.setImageResource(if (muted) R.drawable.ic_m_volume_off else R.drawable.ic_m_volume)
+        speedChip.text = speedLabel()
+    }
+
     private fun applyVolume() = video.setVolume(if (muted) 0f else 1f)
 
     private fun showTimes(position: Int, duration: Int) {
