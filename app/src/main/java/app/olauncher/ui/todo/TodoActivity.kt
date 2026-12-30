@@ -93,8 +93,8 @@ class TodoActivity : AppCompatActivity() {
             insets
         }
         val bar = UiKit.appBar(this, getString(R.string.ml_todo_app), onBack = { finish() }, actions = listOf(
-            UiKit.iconButton(this, R.drawable.ic_m_sliders, getString(R.string.ml_todo_menu)) { showMenu() },
             UiKit.iconButton(this, R.drawable.ic_m_add, getString(R.string.ml_todo_new)) { newTodo() },
+            UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_todo_menu)) { showMenu() },
         ))
         root.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
@@ -211,22 +211,12 @@ class TodoActivity : AppCompatActivity() {
         refresh()
     }
 
-    private fun chip(label: String, color: Int, selected: Boolean, onClick: () -> Unit) = TextView(this, null, 0, R.style.TextSmall).apply {
-        text = if (color != 0) TextUtils.concat(TodoSpans.dot(color or 0xFF000000.toInt(), 8.dpToPx()), "  ", label) else label
-        setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
-        setPadding(14.dpToPx(), 7.dpToPx(), 14.dpToPx(), 7.dpToPx())
-        background = GradientDrawable().apply {
-            cornerRadius = 20.dpToPx().toFloat()
-            if (selected) setColor(ColorUtils.setAlphaComponent(primary, 0x30))
-            setStroke(1.dpToPx(), if (selected) ColorUtils.setAlphaComponent(primary, 0xA0) else UiKit.line(this@TodoActivity))
-        }
-        isClickable = true
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = 8.dpToPx() }
-    }
+    private fun chip(label: String, color: Int, selected: Boolean, onClick: () -> Unit) = UiKit.chip(
+        this, if (color != 0) TextUtils.concat(TodoSpans.dot(color or 0xFF000000.toInt(), 8.dpToPx()), "  ", label) else label, selected, onClick
+    )
 
     /**
-     * A section's title: small grey capitals, with a colored dot before it ([dot] != 0) and, when
+     * A section's title: small and grey, with a colored dot before it ([dot] != 0) and, when
      * it folds ([open] != null), a chevron at the end.
      */
     private fun sectionTitle(label: String, open: Boolean? = null, dot: Int = 0, color: Int = UiKit.secondary(this)) = LinearLayout(this).apply {
@@ -241,9 +231,8 @@ class TodoActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(8.dpToPx(), 8.dpToPx()).apply { marginEnd = 8.dpToPx() })
         addView(TextView(this@TodoActivity).apply {
-            text = label.uppercase()
-            textSize = 12f
-            letterSpacing = 0.08f
+            text = label
+            textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(color)
             maxLines = 1
@@ -266,7 +255,7 @@ class TodoActivity : AppCompatActivity() {
         if (rows.isEmpty()) return
         val group = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = UiKit.border(this@TodoActivity, 16)
+            background = UiKit.cardBackground(this@TodoActivity, 16)
             clipToOutline = true
         }
         val line = UiKit.line(this)
@@ -297,7 +286,7 @@ class TodoActivity : AppCompatActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(TextView(this, null, 0, R.style.TextMedium).apply {
             text = todo.title
-            textSize = 18f
+            textSize = 16f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         })
@@ -354,7 +343,7 @@ class TodoActivity : AppCompatActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(TextView(this, null, 0, R.style.TextMedium).apply {
             text = done.title
-            textSize = 18f
+            textSize = 16f
             paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END

@@ -4,22 +4,18 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- A sheet between the four corners of the viewfinder, crossed by the scan line -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M42,38h18l8,8v24h-26z" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M32,40v-8h8M68,32h8v8M76,68v8h-8M40,76h-8v-8"
-        android:strokeWidth="4"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M28,54h52"
-        android:strokeWidth="3"
-        android:strokeColor="#FF004D40"
-        android:strokeLineCap="round" />
+    <group
+        android:scaleX="1.75"
+        android:scaleY="1.75"
+        android:translateX="33"
+        android:translateY="33">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M4,8V5.5A1.5,1.5 0,0 1,5.5 4H8M16,4h2.5A1.5,1.5 0,0 1,20 5.5V8M20,16v2.5A1.5,1.5 0,0 1,18.5 20H16M8,20H5.5A1.5,1.5 0,0 1,4 18.5V16M3,12h18"
+            android:strokeWidth="1.7"
+            android:strokeColor="#FF80CBC4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
 
 </vector>

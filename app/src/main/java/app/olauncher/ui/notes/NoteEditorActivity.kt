@@ -25,6 +25,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.olauncher.R
 import app.olauncher.helper.MenuEntry
+import app.olauncher.helper.Skin
 import app.olauncher.helper.showMenuDialog
 import app.olauncher.helper.showToast
 import app.olauncher.ui.PickFiles
@@ -76,9 +77,11 @@ class NoteEditorActivity : AppCompatActivity() {
         note = File(savedInstanceState?.getString(STATE_PATH) ?: intent.getStringExtra(EXTRA_PATH) ?: return finish())
         if (!note.isFile) return finish()
 
+        // The look's ground, or black as the page is by itself
+        val ground = if (Skin.isOn(this)) Skin.palette(this).ground else Color.BLACK
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(ground)
         }
         // The keyboard takes its room from the page, so that the bar of the buttons stays over it
         ViewCompat.setOnApplyWindowInsetsListener(column) { v, insets ->
@@ -93,7 +96,7 @@ class NoteEditorActivity : AppCompatActivity() {
         column.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         web = WebView(this).apply {
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(ground)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             // The images of a note are files beside it
@@ -102,6 +105,10 @@ class NoteEditorActivity : AppCompatActivity() {
             overScrollMode = WebView.OVER_SCROLL_NEVER
             addJavascriptInterface(Host(), "NotesHost")
             webViewClient = object : WebViewClient() {
+                // The page's own colours become the look's
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) = dress()
+                override fun onPageFinished(view: WebView, url: String?) = dress()
+
                 // The page never leaves: a link tapped in a note is opened by the phone
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     open(request.url.toString())
@@ -121,6 +128,18 @@ class NoteEditorActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (::note.isInitialized) outState.putString(STATE_PATH, note.absolutePath)
+    }
+
+    /** Gives the page the colours of the launcher's look, over the black ones it has by itself. */
+    private fun dress() {
+        if (!Skin.isOn(this)) return
+        val colors = mapOf(
+            "--bg" to Skin.palette(this).ground, "--fg" to UiKit.primary(this), "--dim" to UiKit.secondary(this),
+            "--line" to UiKit.line(this), "--card" to UiKit.card(this), "--stroke" to UiKit.stroke(this), "--sel" to UiKit.stroke(this),
+        )
+        call(colors.entries.joinToString("", "if (document.documentElement) { ", "}") { (name, color) ->
+            "document.documentElement.style.setProperty('$name', '#%06x'); ".format(color and 0xFFFFFF)
+        })
     }
 
     private fun call(script: String) = web.evaluateJavascript(script, null)

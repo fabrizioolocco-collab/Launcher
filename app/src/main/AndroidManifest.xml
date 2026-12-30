@@ -583,7 +583,6 @@
             android:label="@string/ml_yt_app"
             android:launchMode="singleTask"
             android:taskAffinity="app.minimalauncher.tube"
-            android:theme="@style/ViewerTheme"
             android:windowSoftInputMode="stateHidden|adjustResize" />
         <!-- Its player, a task of its own so that it can float over the list while another video is looked for -->
         <activity
@@ -660,7 +659,6 @@
             android:label="@string/ml_notes_app"
             android:launchMode="singleTask"
             android:taskAffinity="app.minimalauncher.notes"
-            android:theme="@style/ViewerTheme"
             android:windowSoftInputMode="stateHidden|adjustResize" />
         <!-- A PDF in the page of the notebooks: the reader every PDF opens in -->
         <activity

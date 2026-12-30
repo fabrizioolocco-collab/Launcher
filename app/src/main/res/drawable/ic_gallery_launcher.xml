@@ -5,17 +5,20 @@
     android:viewportHeight="48">
 
     <path
-        android:fillColor="#FFF4511E"
+        android:fillColor="#FF1B1F23"
         android:pathData="M24,2a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
-    <!-- Photo frame -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
-        android:pathData="M14,15h20a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2h-20a2,2 0,0 1,-2 -2v-14a2,2 0,0 1,2 -2z" />
-    <!-- Sun and mountains -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M29,19.5a2,2 0,1 1,0 4a2,2 0,1 1,0 -4zM14,31l6,-8l4.5,5.5l3,-3l4.5,5.5z" />
+    <group
+        android:scaleX="1.1"
+        android:scaleY="1.1"
+        android:translateX="10.8"
+        android:translateY="10.8">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M4,4h16v16H4zM4,16l5,-5 5,5M13,14l2,-2 5,5M14.0,8.5a1.5,1.5 0 1,0 3.0,0a1.5,1.5 0 1,0 -3.0,0"
+            android:strokeWidth="1.7"
+            android:strokeColor="#FFFF8A65"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
 
 </vector>

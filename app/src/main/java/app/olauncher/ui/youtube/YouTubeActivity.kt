@@ -25,6 +25,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -34,9 +35,11 @@ import androidx.media3.common.Player
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.pillButton
 import app.olauncher.helper.showConfirmDialog
+import app.olauncher.helper.showMenuDialog
 import app.olauncher.helper.showToast
 import app.olauncher.ui.UiKit
 import kotlinx.coroutines.Dispatchers
@@ -76,9 +79,9 @@ class YouTubeActivity : AppCompatActivity() {
     private var moreJob: Job? = null
 
     private lateinit var root: LinearLayout
-    private lateinit var back: ImageView
+    private lateinit var bar: UiKit.AppBar
     private lateinit var input: EditText
-    private lateinit var star: ImageView
+    private lateinit var more: ImageView
     private lateinit var later: ImageView
     private lateinit var eye: ImageView
     private lateinit var list: RecyclerView
@@ -96,10 +99,6 @@ class YouTubeActivity : AppCompatActivity() {
     /** Podcasts instead of videos: the same screens, on the other half of what the app keeps. */
     private var podcast = false
     private lateinit var modeRow: LinearLayout
-    private lateinit var videoTab: TextView
-    private lateinit var podcastTab: TextView
-    private lateinit var downloadsButton: ImageView
-    private lateinit var linksButton: ImageView
     private var seeding: Job? = null
 
     /** The first start comes right after the grid was shown: showing it again would only make it blink. */
@@ -281,19 +280,23 @@ class YouTubeActivity : AppCompatActivity() {
         moreJob?.cancel()
         pictures?.cancel()
         val current = screen
-        back.isVisible = stack.size > 1
+        bar.title.text = getString(
+            when (current) {
+                is Screen.Later -> R.string.ml_yt_later
+                is Screen.Favorites -> R.string.ml_yt_favorites
+                is Screen.Downloads -> R.string.ml_pod_downloads
+                else -> R.string.ml_yt_app
+            }
+        )
         val query = (current as? Screen.Search)?.query.orEmpty()
         if (input.text.toString() != query) input.setText(query)
         input.clearFocus()
-        star.isVisible = current is Screen.Home
+        more.isVisible = current is Screen.Home
         eye.isVisible = current is Screen.Search || current is Screen.Channel
         showEye()
 
         later.isVisible = current is Screen.Home
         modeRow.isVisible = current is Screen.Home
-        downloadsButton.isVisible = podcast && current is Screen.Home
-        // Shown while YouTube links still open in the browser
-        linksButton.isVisible = !podcast && current is Screen.Home && linkState()?.values?.any { it } == false
         val within = (current as? Screen.Channel)?.channel ?: (current as? Screen.Search)?.channel
         input.hint = when {
             within != null -> getString(R.string.ml_yt_search_in, within.name)
@@ -436,13 +439,19 @@ class YouTubeActivity : AppCompatActivity() {
         if (PodcastApi.isPodcast(channelId)) PodcastApi.feed(channelId) else YouTubeApi.channel(channelId)
 
     private fun showMode() {
-        for ((tab, on) in listOf(videoTab to !podcast, podcastTab to podcast)) {
-            tab.setTextColor(if (on) Color.BLACK else UiKit.primary(this))
-            tab.background = GradientDrawable().apply {
-                cornerRadius = 18.dpToPx().toFloat()
-                if (on) setColor(UiKit.primary(this@YouTubeActivity)) else setStroke(1.dpToPx(), UiKit.line(this@YouTubeActivity))
-            }
-        }
+        modeRow.removeAllViews()
+        modeRow.addView(UiKit.chip(this, getString(R.string.ml_yt_videos), !podcast) { setMode(false) })
+        modeRow.addView(UiKit.chip(this, getString(R.string.ml_pod_podcasts), podcast) { setMode(true) })
+    }
+
+    /** The three dots of the grid. */
+    private fun showMenu() {
+        val entries = mutableListOf(MenuEntry(getString(R.string.ml_yt_favorites), icon = R.drawable.ic_m_star) { open(Screen.Favorites()) })
+        if (podcast) entries += MenuEntry(getString(R.string.ml_pod_downloads), icon = R.drawable.ic_m_download) { open(Screen.Downloads()) }
+        // Offered while YouTube links still open in the browser
+        if (!podcast && linkState()?.values?.any { it } == false)
+            entries += MenuEntry(getString(R.string.ml_yt_links_title), icon = R.drawable.ic_m_link) { linksDialog() }
+        showMenuDialog(getString(R.string.ml_yt_app), entries)
     }
 
     private fun setMode(toPodcast: Boolean) {
@@ -593,7 +602,7 @@ class YouTubeActivity : AppCompatActivity() {
     }
 
     /**
-     * Reads the latest videos of the channels in the grid, one after the other, for the red count
+     * Reads the latest videos of the channels in the grid, one after the other, for the count
      * of the new ones (and for the picture of a channel that came without). Each channel is read
      * again only after some minutes.
      */
@@ -616,7 +625,7 @@ class YouTubeActivity : AppCompatActivity() {
                         current.items = fresh
                         adapter.submit(fresh, true)
                     } else {
-                        // Only its red count may have changed: that one tile is drawn again, not the whole grid
+                        // Only its count may have changed: that one tile is drawn again, not the whole grid
                         val index = fresh.indexOfFirst { it.id == channel.id }
                         if (index >= 0) adapter.notifyItemChanged(index)
                     }
@@ -649,26 +658,20 @@ class YouTubeActivity : AppCompatActivity() {
             confirmRemove(channel)
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle(channel.name)
-            .setItems(arrayOf(getString(R.string.ml_yt_mark_seen), getString(R.string.ml_yt_remove))) { _, which ->
-                if (which == 0) {
-                    YtStore.markSeen(this, channel.id, fresh)
-                    adapter.notifyDataSetChanged()
-                } else confirmRemove(channel)
-            }
-            .show()
+        showMenuDialog(channel.name, listOf(
+            MenuEntry(getString(R.string.ml_yt_mark_seen)) {
+                YtStore.markSeen(this, channel.id, fresh)
+                adapter.notifyDataSetChanged()
+            },
+            MenuEntry(getString(R.string.ml_yt_remove)) { confirmRemove(channel) },
+        ))
     }
 
     private fun confirmRemove(channel: YtChannel) {
-        AlertDialog.Builder(this)
-            .setMessage(getString(R.string.ml_yt_remove_q, channel.name))
-            .setPositiveButton(R.string.ml_yt_remove) { _, _ ->
-                YtStore.unsubscribe(this, channel.id)
-                if (screen is Screen.Home) show()
-            }
-            .setNegativeButton(R.string.ml_cancel, null)
-            .show()
+        showConfirmDialog(channel.name, getString(R.string.ml_yt_remove_q, channel.name), getString(R.string.ml_yt_remove)) {
+            YtStore.unsubscribe(this, channel.id)
+            if (screen is Screen.Home) show()
+        }
     }
 
     // ---- layout ----
@@ -676,7 +679,6 @@ class YouTubeActivity : AppCompatActivity() {
     private fun buildLayout() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
@@ -684,12 +686,14 @@ class YouTubeActivity : AppCompatActivity() {
             insets
         }
 
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(8.dpToPx(), 8.dpToPx(), 8.dpToPx(), 8.dpToPx())
-        }
-        back = UiKit.iconButton(this, R.drawable.ic_m_arrow_back, getString(R.string.ml_cal_back)) { goBack() }
+        // On the grid: what is kept to watch and the menu. Where videos are listed: show or hide the watched ones
+        later = UiKit.iconButton(this, R.drawable.ic_m_timer, getString(R.string.ml_yt_later)) { open(Screen.Later()) }
+        eye = UiKit.iconButton(this, R.drawable.ic_m_show, getString(R.string.ml_yt_hide_watched)) { toggleWatchedHidden() }
+        more = UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_notes_more)) { showMenu() }
+        bar = UiKit.appBar(this, getString(R.string.ml_yt_app), onBack = { goBack() }, actions = listOf(later, eye, more))
+        bar.view.setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 0)
+        root.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
         input = EditText(this).apply {
             hint = getString(R.string.ml_yt_search_hint)
             textSize = 16f
@@ -702,42 +706,21 @@ class YouTubeActivity : AppCompatActivity() {
             }
         }
         UiKit.styleInput(input)
-        bar.addView(back)
-        bar.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = 4.dpToPx()
-            marginEnd = 4.dpToPx()
+        input.background = UiKit.cardBackground(this, 16)
+        input.setCompoundDrawablesRelative(ContextCompat.getDrawable(this, R.drawable.ic_m_search)?.mutate()?.apply {
+            setTint(UiKit.secondary(this@YouTubeActivity))
+            setBounds(0, 0, 20.dpToPx(), 20.dpToPx())
+        }, null, null, null)
+        input.compoundDrawablePadding = 10.dpToPx()
+        root.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(12.dpToPx(), 0, 12.dpToPx(), 8.dpToPx())
         })
-        // On the grid: the favourites. Where videos are listed: show or hide the watched ones
-        later = UiKit.iconButton(this, R.drawable.ic_m_timer, getString(R.string.ml_yt_later)) { open(Screen.Later()) }
-        bar.addView(later)
-        star = UiKit.iconButton(this, R.drawable.ic_m_star, getString(R.string.ml_yt_favorites)) { open(Screen.Favorites()) }
-        eye = UiKit.iconButton(this, R.drawable.ic_m_show, getString(R.string.ml_yt_hide_watched)) { toggleWatchedHidden() }
-        downloadsButton = UiKit.iconButton(this, R.drawable.ic_m_download, getString(R.string.ml_pod_downloads)) { open(Screen.Downloads()) }
-        bar.addView(downloadsButton)
-        linksButton = UiKit.iconButton(this, R.drawable.ic_m_link, getString(R.string.ml_yt_links_title)) { linksDialog() }
-        bar.addView(linksButton)
-        bar.addView(star)
-        bar.addView(eye)
-        root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Video | Podcast, over the grid
         modeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(12.dpToPx(), 0, 12.dpToPx(), 8.dpToPx())
         }
-        fun tab(label: String, toPodcast: Boolean) = TextView(this).apply {
-            text = label
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTypeface(typeface, Typeface.BOLD)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { setMode(toPodcast) }
-        }
-        videoTab = tab(getString(R.string.ml_yt_videos), false)
-        podcastTab = tab(getString(R.string.ml_pod_podcasts), true)
-        modeRow.addView(videoTab, LinearLayout.LayoutParams(0, 36.dpToPx(), 1f).apply { marginEnd = 4.dpToPx() })
-        modeRow.addView(podcastTab, LinearLayout.LayoutParams(0, 36.dpToPx(), 1f).apply { marginStart = 4.dpToPx() })
         root.addView(modeRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val body = FrameLayout(this)
@@ -877,14 +860,14 @@ class YouTubeActivity : AppCompatActivity() {
                             setPadding(0, 8.dpToPx(), 0, 0)
                             minLines = 2
                         }
-                        // The red count of the new videos sits on the corner of the picture
-                        val count = label(11f, Color.WHITE, 1, bold = true).apply {
+                        // The count of the new videos sits on the corner of the picture
+                        val count = label(11f, UiKit.onAccent(ctx), 1, bold = true).apply {
                             gravity = Gravity.CENTER
                             minWidth = 20.dpToPx()
                             setPadding(5.dpToPx(), 0, 5.dpToPx(), 0)
                             background = GradientDrawable().apply {
                                 cornerRadius = 10.dpToPx().toFloat()
-                                setColor(RED)
+                                setColor(UiKit.accent(ctx))
                             }
                             isVisible = false
                         }
@@ -930,7 +913,7 @@ class YouTubeActivity : AppCompatActivity() {
                         val mark = View(ctx).apply {
                             background = GradientDrawable().apply {
                                 shape = GradientDrawable.OVAL
-                                setColor(RED)
+                                setColor(UiKit.accent(ctx))
                                 setStroke(1.dpToPx(), Color.BLACK)
                             }
                             isVisible = false
@@ -942,7 +925,7 @@ class YouTubeActivity : AppCompatActivity() {
                         })
                         // How far a video left half way was played, along the bottom of its picture
                         val played = View(ctx).apply {
-                            setBackgroundColor(RED)
+                            setBackgroundColor(UiKit.accent(ctx))
                             isVisible = false
                         }
                         bar = played
@@ -1079,7 +1062,6 @@ class YouTubeActivity : AppCompatActivity() {
         private const val CHANNEL = 1
         private const val VIDEO = 2
         private const val HEADER = 3
-        private const val RED = 0xFFE53935.toInt()
         private const val EXTRA_CHANNEL_ID = "channel_id"
         private const val EXTRA_CHANNEL_NAME = "channel_name"
 

@@ -2,6 +2,9 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -17,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
 import app.olauncher.helper.Skin
 import app.olauncher.helper.dpToPx
@@ -35,6 +39,49 @@ object UiKit {
     fun line(ctx: Context) = ctx.getColorFromAttr(R.attr.cardLineColor)
     fun card(ctx: Context) = ctx.getColorFromAttr(R.attr.cardColor)
     fun stroke(ctx: Context) = ctx.getColorFromAttr(R.attr.cardStrokeColor)
+
+    /** The one colour of what is active: the chosen tab or filter, the counts of new things. */
+    fun accent(ctx: Context) = ctx.getColorFromAttr(R.attr.accentColor)
+
+    /** Text over [accent]: dark on the light accents of the looks, white on the launcher's own. */
+    fun onAccent(ctx: Context): Int =
+        if (androidx.core.graphics.ColorUtils.calculateLuminance(accent(ctx)) > 0.35) 0xFF0A0B0C.toInt() else 0xFFFFFFFF.toInt()
+
+    /** A tab or a filter, the same in every screen: outlined, filled with the accent when [selected]. */
+    fun chip(ctx: Context, label: CharSequence, selected: Boolean, onClick: () -> Unit) = TextView(ctx).apply {
+        text = label
+        textSize = 14f
+        gravity = Gravity.CENTER
+        maxLines = 1
+        minHeight = 36.dpToPx()
+        setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        setTextColor(if (selected) onAccent(ctx) else primary(ctx))
+        setPadding(16.dpToPx(), 0, 16.dpToPx(), 0)
+        background = border(ctx, 18, if (selected) accent(ctx) else 0, if (selected) accent(ctx) else stroke(ctx))
+        isSelected = selected
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = 8.dpToPx() }
+    }
+
+    /** Thin lines between the rows of a list drawn as one group. */
+    fun rowLines(ctx: Context) = object : RecyclerView.ItemDecoration() {
+        private val paint = Paint().apply { color = line(ctx) }
+        private val height = 1.dpToPx()
+
+        override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+            outRect.top = if (parent.getChildAdapterPosition(view) > 0) height else 0
+        }
+
+        override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+            for (i in 0 until parent.childCount) {
+                val child = parent.getChildAt(i)
+                if (parent.getChildAdapterPosition(child) <= 0) continue
+                c.drawRect(child.left.toFloat(), (child.top - height).toFloat(), child.right.toFloat(), child.top.toFloat(), paint)
+            }
+        }
+    }
 
     /** Borderless ripple for icon buttons. */
     fun roundRipple(ctx: Context): Drawable? = attrDrawable(ctx, android.R.attr.selectableItemBackgroundBorderless)

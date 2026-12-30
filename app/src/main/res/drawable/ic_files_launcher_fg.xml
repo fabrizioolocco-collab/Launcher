@@ -4,15 +4,18 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- The folder of ic_files_launcher, twice as large and centred -->
     <group
-        android:scaleX="2"
-        android:scaleY="2"
-        android:translateX="6"
-        android:translateY="6">
+        android:scaleX="1.75"
+        android:scaleY="1.75"
+        android:translateX="33"
+        android:translateY="33">
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M12,16a2,2 0,0 1,2 -2h7l3,3h10a2,2 0,0 1,2 2v13a2,2 0,0 1,-2 2h-20a2,2 0,0 1,-2 -2z" />
+            android:fillColor="#00000000"
+            android:pathData="M3,7h6l2,2h10v10H3z"
+            android:strokeWidth="1.7"
+            android:strokeColor="#FF4DB6AC"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
     </group>
 
 </vector>

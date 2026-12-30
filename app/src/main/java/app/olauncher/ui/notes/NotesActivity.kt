@@ -2,7 +2,6 @@ package app.olauncher.ui.notes
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -36,7 +35,6 @@ import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
 import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.dpToPx
-import app.olauncher.helper.pillButton
 import app.olauncher.helper.showConfirmDialog
 import app.olauncher.helper.showMenuDialog
 import app.olauncher.helper.showTextInputDialog
@@ -76,11 +74,11 @@ class NotesActivity : AppCompatActivity() {
     private lateinit var titleView: TextView
     private lateinit var searchInput: EditText
     private lateinit var searchButton: ImageView
+    private lateinit var addButton: ImageView
     private lateinit var menuButton: ImageView
     private lateinit var backButton: ImageView
     private lateinit var list: RecyclerView
     private lateinit var empty: FrameLayout
-    private lateinit var buttons: LinearLayout
     private val adapter = Adapter()
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -199,12 +197,12 @@ class NotesActivity : AppCompatActivity() {
 
     private fun name(dir: File) = if (dir == root) getString(R.string.ml_notes_app) else dir.relativeTo(root).invariantSeparatorsPath.replace("/", " › ")
 
-    /** The bar and the buttons, for the tree, a search or the bin. */
+    /** The bar, for the tree, a search or the bin. */
     private fun showWhere() {
         val dir = target?.takeIf { it.isDirectory } ?: root
         target = dir
         val plain = query == null && !inBin
-        buttons.isVisible = plain && hasAccess()
+        addButton.isVisible = plain && hasAccess()
         titleView.text = getString(if (inBin) R.string.ml_notes_bin else R.string.ml_notes_app)
         backButton.isVisible = true
         searchButton.isVisible = !inBin && query == null
@@ -371,6 +369,18 @@ class NotesActivity : AppCompatActivity() {
         )
     }
 
+    /** "+": what can be made, always out of every folder (inside one: its long press). */
+    private fun addMenu() {
+        showMenuDialog(
+            getString(R.string.ml_notes_create),
+            listOf(
+                MenuEntry(getString(R.string.ml_notes_btn_note), icon = R.drawable.ic_m_doc) { newNote(root) },
+                MenuEntry(getString(R.string.ml_notes_btn_notebook), icon = R.drawable.ic_m_draw) { newNotebook(root) },
+                MenuEntry(getString(R.string.ml_notes_btn_folder), icon = R.drawable.ic_m_folder) { newFolder(root) },
+            )
+        )
+    }
+
     private fun mainMenu() {
         if (inBin) {
             showConfirmDialog(getString(R.string.ml_notes_bin), getString(R.string.ml_notes_empty_bin_q), getString(R.string.ml_notes_empty_bin)) {
@@ -485,7 +495,6 @@ class NotesActivity : AppCompatActivity() {
     private fun buildLayout() {
         column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
         }
         ViewCompat.setOnApplyWindowInsetsListener(column) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
@@ -497,11 +506,11 @@ class NotesActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = 56.dpToPx()
-            setPadding(4.dpToPx(), 4.dpToPx(), 4.dpToPx(), 4.dpToPx())
+            setPadding(8.dpToPx(), 4.dpToPx(), 8.dpToPx(), 0)
         }
         backButton = UiKit.iconButton(this, R.drawable.ic_m_arrow_back, getString(R.string.ml_cal_back)) { goBack() }
         titleView = TextView(this).apply {
-            textSize = 22f
+            textSize = 18f
             setTextColor(primary)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(6.dpToPx(), 0, 6.dpToPx(), 0)
@@ -522,11 +531,13 @@ class NotesActivity : AppCompatActivity() {
         }
         UiKit.styleInput(searchInput)
         searchButton = UiKit.iconButton(this, R.drawable.ic_m_search, getString(R.string.ml_search)) { startSearch() }
+        addButton = UiKit.iconButton(this, R.drawable.ic_m_add, getString(R.string.ml_notes_create)) { addMenu() }
         menuButton = UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_notes_more)) { mainMenu() }
         bar.addView(backButton)
         bar.addView(titleView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(searchInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = 4.dpToPx() })
         bar.addView(searchButton)
+        bar.addView(addButton)
         bar.addView(menuButton)
         column.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // Dropped on the bar at the top: out of every folder
@@ -537,33 +548,21 @@ class NotesActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(this@NotesActivity)
             adapter = this@NotesActivity.adapter
             itemAnimator = null
-            clipToPadding = false
-            setPadding(8.dpToPx(), 0, 8.dpToPx(), 16.dpToPx())
+            // One group, as high as its rows
+            background = UiKit.cardBackground(this@NotesActivity, 16)
+            clipToOutline = true
+            addItemDecoration(UiKit.rowLines(this@NotesActivity))
+            isVisible = false
         }
         // Dropped on the empty part under the last row: out of every folder too
-        dropOn(list) { root }
+        dropOn(content) { root }
         empty = FrameLayout(this).apply { isVisible = false }
-        content.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        content.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 12.dpToPx())
+        })
         content.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         column.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        buttons = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(16.dpToPx(), 8.dpToPx(), 16.dpToPx(), 12.dpToPx())
-        }
-        buttons.addView(
-            pillButton(this, getString(R.string.ml_notes_btn_folder), filled = false, color = primary) { newFolder(root) },
-            LinearLayout.LayoutParams(0, 52.dpToPx(), 1f).apply { marginEnd = 4.dpToPx() }
-        )
-        buttons.addView(
-            pillButton(this, getString(R.string.ml_notes_btn_note), filled = true, color = primary) { newNote(root) },
-            LinearLayout.LayoutParams(0, 52.dpToPx(), 1f).apply { marginStart = 4.dpToPx(); marginEnd = 4.dpToPx() }
-        )
-        buttons.addView(
-            pillButton(this, getString(R.string.ml_notes_btn_notebook), filled = true, color = primary) { newNotebook(root) },
-            LinearLayout.LayoutParams(0, 52.dpToPx(), 1.25f).apply { marginStart = 4.dpToPx() }
-        )
-        column.addView(buttons)
     }
 
     private class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -581,6 +580,7 @@ class NotesActivity : AppCompatActivity() {
 
         fun submit(list: List<Row>) {
             items = list
+            this@NotesActivity.list.isVisible = list.isNotEmpty()
             notifyDataSetChanged()
         }
 

@@ -34,6 +34,15 @@ activity or alias (checked in AOSP's `ResolverListAdapter`): the only way to be 
 filters. The user finds these dialogs confusing: don't add an exported filter without asking, never `VIEW` on `*/*`.
 Own icons still count in the app list and, set on the activity itself, in the recent apps.
 
+## Look of the internal apps
+
+Approved by the user: every internal app is "a room of the same house". Bar from `UiKit.appBar` in this order: back,
+title, search, "+", three dots (only those needed). Ground from the theme (`AppTheme` follows the look; `ViewerTheme`,
+black, only for full-screen video, photos and PDF). Tabs and filters: `UiKit.chip`. Lists: rows with thin lines in a
+`UiKit.cardBackground(16)`. Text 18 / 16 / 13. One accent (`UiKit.accent`) for what is active, red only for deleting
+and warnings. App icons: `ic_*_launcher`, one dark ground and the line drawing in the app's colour.
+Done: Tube, Note, ToDo, all icons. Still to do: Spesa, File, Galleria, Registratore, Scanner, Bussola, Meteo.
+
 ## Garmin watch app
 
 `garmin/` is a Connect IQ app (Monkey C) for the Instinct 3 Solar 45mm: today's events and todos,
