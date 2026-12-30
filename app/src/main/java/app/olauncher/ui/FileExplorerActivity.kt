@@ -289,23 +289,15 @@ open class FileExplorerActivity : AppCompatActivity() {
         val primary = UiKit.primary(this)
         volumes.forEach { v ->
             val active = v.dir.absolutePath == (current?.dir ?: storageRoot).absolutePath
-            val chip = TextView(this, null, 0, R.style.TextSmall).apply {
-                text = volumeLabel(v)
-                setTextColor(primary)
-                gravity = Gravity.CENTER_VERTICAL
-                isSingleLine = true
-                setPadding(12.dpToPx(), 7.dpToPx(), 14.dpToPx(), 7.dpToPx())
+            val chip = UiKit.chip(this, volumeLabel(v), active) {
+                if (selecting) clearSelection()
+                if (!active) open(v.dir)
+            }.apply {
                 compoundDrawablePadding = 6.dpToPx()
                 ContextCompat.getDrawable(this@FileExplorerActivity, volumeIcon(v))?.mutate()?.let { d ->
-                    d.setTint(primary)
+                    d.setTint(if (active) UiKit.onAccent(this@FileExplorerActivity) else primary)
                     d.setBounds(0, 0, 16.dpToPx(), 16.dpToPx())
                     setCompoundDrawablesRelative(d, null, null, null)
-                }
-                background = UiKit.border(this@FileExplorerActivity, 16,
-                    fill = if (active) androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 0x22) else 0)
-                setOnClickListener {
-                    if (selecting) clearSelection()
-                    if (!active) open(v.dir)
                 }
             }
             storageBar.addView(chip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -405,9 +397,9 @@ open class FileExplorerActivity : AppCompatActivity() {
         searchButton = UiKit.iconButton(this, R.drawable.ic_m_search, getString(R.string.ml_explorer_search)) {
             if (searchRow.isVisible) closeSearch() else openSearch()
         }
-        val viewButton = UiKit.iconButton(this, R.drawable.ic_m_sliders, getString(R.string.ml_explorer_view)) { showViewMenu() }
+        val viewButton = UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_explorer_view)) { showViewMenu() }
         newFolder = UiKit.iconButton(this, R.drawable.ic_m_add, getString(R.string.ml_explorer_new_folder)) { if (pickMode) askNewFolder() else showAddMenu() }
-        val bar = UiKit.appBar(this, "", onBack = { if (selecting) clearSelection() else goUp() }, actions = listOf(searchButton, viewButton, newFolder))
+        val bar = UiKit.appBar(this, "", onBack = { if (selecting) clearSelection() else goUp() }, actions = listOf(searchButton, newFolder, viewButton))
         bar.view.setPadding(6.dpToPx(), 0, 6.dpToPx(), 4.dpToPx())
         backButton = bar.back
         title = bar.title
@@ -570,23 +562,7 @@ open class FileExplorerActivity : AppCompatActivity() {
     }
 
     /** Thin lines between the rows of the list (none in the grid). */
-    private val separators = object : RecyclerView.ItemDecoration() {
-        private val paint = android.graphics.Paint()
-
-        override fun onDraw(c: android.graphics.Canvas, parent: RecyclerView, state: RecyclerView.State) {
-            if (view.grid) return
-            paint.color = UiKit.line(this@FileExplorerActivity)
-            // From the names (after the tile) to the right edge
-            val left = (parent.paddingLeft + 60.dpToPx()).toFloat()
-            val right = (parent.width - parent.paddingRight).toFloat()
-            val thickness = 1.dpToPx().coerceAtLeast(1).toFloat()
-            for (i in 0 until parent.childCount - 1) {
-                val child = parent.getChildAt(i)
-                val y = child.bottom + child.translationY
-                c.drawRect(left, y - thickness, right, y, paint)
-            }
-        }
-    }
+    private val separators by lazy { UiKit.groups(this) { !view.grid } }
 
     // ---------------------------------------------------------------- navigation
 
@@ -1275,10 +1251,9 @@ open class FileExplorerActivity : AppCompatActivity() {
     }
 
     /** Subtle fill of a selected row. */
-    private fun selectedFill() = android.graphics.drawable.GradientDrawable().apply {
-        cornerRadius = 12.dpToPx().toFloat()
-        setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(UiKit.primary(this@FileExplorerActivity), 0x18))
-    }
+    private fun selectedFill() = UiKit.border(
+        this, 12, androidx.core.graphics.ColorUtils.setAlphaComponent(UiKit.primary(this), 0x18), 0
+    )
 
     private inner class EntriesAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemCount() = entries.size
@@ -1302,7 +1277,7 @@ open class FileExplorerActivity : AppCompatActivity() {
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(8.dpToPx(), 10.dpToPx(), 8.dpToPx(), 10.dpToPx())
+                setPadding(12.dpToPx(), 10.dpToPx(), 12.dpToPx(), 10.dpToPx())
                 isClickable = true
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }

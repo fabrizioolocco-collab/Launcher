@@ -133,7 +133,6 @@ class CompassActivity : AppCompatActivity(), SensorEventListener {
     private fun buildLayout(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -215,7 +214,7 @@ class CompassActivity : AppCompatActivity(), SensorEventListener {
         // Altitude card
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = UiKit.cardBackground(this@CompassActivity)
+            background = UiKit.cardBackground(this@CompassActivity, 16)
             setPadding(20.dpToPx(), 14.dpToPx(), 20.dpToPx(), 16.dpToPx())
         }
         val label = LinearLayout(this).apply {

@@ -41,7 +41,9 @@ title, search, "+", three dots (only those needed). Ground from the theme (`AppT
 black, only for full-screen video, photos and PDF). Tabs and filters: `UiKit.chip`. Lists: rows with thin lines in a
 `UiKit.cardBackground(16)`. Text 18 / 16 / 13. One accent (`UiKit.accent`) for what is active, red only for deleting
 and warnings. App icons: `ic_*_launcher`, one dark ground and the line drawing in the app's colour.
-Done: Tube, Note, ToDo, all icons. Still to do: Spesa, File, Galleria, Registratore, Scanner, Bussola, Meteo.
+Long lists, or with titles among the rows: `UiKit.groups` (a decoration that draws the boxes). Scanner, Bussola and
+Meteo keep `ViewerTheme` without a background of their own: the look's ground with a look on, black without (their
+drawings are not readable over a wallpaper). Done in all of them.
 
 ## Garmin watch app
 

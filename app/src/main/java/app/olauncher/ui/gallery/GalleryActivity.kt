@@ -454,7 +454,7 @@ class GalleryActivity : AppCompatActivity() {
             v.setPadding(0, bars.top + 8.dpToPx(), 0, bars.bottom)
             insets
         }
-        sourcesButton = UiKit.iconButton(this, R.drawable.ic_m_sliders, getString(R.string.ml_gallery_sources)) { showSources() }
+        sourcesButton = UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_gallery_sources)) { showSources() }
         newFolderButton = UiKit.iconButton(this, R.drawable.ic_m_add, getString(R.string.ml_gallery_new_folder)) { askNewFolder(albumDir) {} }
         menuButton = UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_explorer_more)) { showAlbumsMenu() }
         trashButton = UiKit.iconButton(this, R.drawable.ic_m_delete, getString(R.string.ml_trash)) { TrashActivity.open(this) }
@@ -462,7 +462,7 @@ class GalleryActivity : AppCompatActivity() {
             if (searchRow.isVisible) closeSearch() else openSearch()
         }
         val bar = UiKit.appBar(this, getString(R.string.ml_gallery), onBack = { goBack() },
-            actions = listOf(searchButton, sourcesButton, newFolderButton, trashButton, menuButton))
+            actions = listOf(searchButton, newFolderButton, trashButton, sourcesButton, menuButton))
         bar.view.setPadding(6.dpToPx(), 0, 6.dpToPx(), 8.dpToPx())
         backButton = bar.back
         title = bar.title
@@ -499,22 +499,7 @@ class GalleryActivity : AppCompatActivity() {
         searchRow.addView(UiKit.iconButton(this, R.drawable.ic_m_close, getString(R.string.close)) { closeSearch() })
         root.addView(searchRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = UiKit.cardBackground(this@GalleryActivity, 14)
-            setPadding(4.dpToPx(), 4.dpToPx(), 4.dpToPx(), 4.dpToPx())
-        }
-        listOf(Tab.PHOTOS to R.string.ml_gallery_tab_photos, Tab.ALBUMS to R.string.ml_gallery_tab_albums).forEach { (t, label) ->
-            tabs.addView(TextView(this).apply {
-                text = getString(label)
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { switchTab(t) }
-            }, LinearLayout.LayoutParams(0, 36.dpToPx(), 1f))
-        }
+        tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         root.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(16.dpToPx(), 0, 16.dpToPx(), 12.dpToPx())
         })
@@ -651,18 +636,10 @@ class GalleryActivity : AppCompatActivity() {
         grid.adapter?.notifyDataSetChanged()
     }
 
-    /** The tab switch: the chosen one filled with the text colour, its label in the background's. */
     private fun updateTabs() {
-        val primary = UiKit.primary(this)
-        val onPrimary = if (androidx.core.graphics.ColorUtils.calculateLuminance(primary) > 0.5) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
-        listOf(Tab.PHOTOS, Tab.ALBUMS).forEachIndexed { i, t ->
-            val label = tabs.getChildAt(i) as TextView
-            val chosen = t == tab
-            label.background = if (chosen) GradientDrawable().apply {
-                cornerRadius = 10.dpToPx().toFloat()
-                setColor(primary)
-            } else null
-            label.setTextColor(if (chosen) onPrimary else UiKit.secondary(this))
+        tabs.removeAllViews()
+        listOf(Tab.PHOTOS to R.string.ml_gallery_tab_photos, Tab.ALBUMS to R.string.ml_gallery_tab_albums).forEach { (t, label) ->
+            tabs.addView(UiKit.chip(this, getString(label), t == tab) { switchTab(t) })
         }
     }
 
@@ -1208,7 +1185,7 @@ class GalleryActivity : AppCompatActivity() {
             })
             cell.addView(box, LinearLayout.LayoutParams(side, side))
             cell.addView(TextView(ctx).apply {
-                textSize = if (small) 13f else 15f
+                textSize = if (small) 13f else 16f
                 setTextColor(UiKit.primary(ctx))
                 // Album names often run long: wrap onto a second line before cutting them
                 maxLines = 2
@@ -1218,7 +1195,7 @@ class GalleryActivity : AppCompatActivity() {
                 setPadding(2.dpToPx(), 6.dpToPx(), 2.dpToPx(), 0)
             }, LinearLayout.LayoutParams(side, ViewGroup.LayoutParams.WRAP_CONTENT))
             cell.addView(TextView(ctx).apply {
-                textSize = if (small) 11.5f else 12.5f
+                textSize = if (small) 11.5f else 13f
                 setTextColor(UiKit.secondary(ctx))
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END

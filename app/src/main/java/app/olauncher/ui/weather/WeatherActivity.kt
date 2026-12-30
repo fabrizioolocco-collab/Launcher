@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -20,7 +19,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.WindowCompat
@@ -56,8 +54,7 @@ class WeatherActivity : AppCompatActivity() {
 
     private lateinit var bar: UiKit.AppBar
     private lateinit var content: FrameLayout
-    private lateinit var segHours: TextView
-    private lateinit var segDays: TextView
+    private lateinit var modes: LinearLayout
     private lateinit var refreshButton: ImageView
     private lateinit var starButton: ImageView
 
@@ -113,7 +110,6 @@ class WeatherActivity : AppCompatActivity() {
     private fun buildLayout(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -121,11 +117,11 @@ class WeatherActivity : AppCompatActivity() {
             insets
         }
         refreshButton = UiKit.iconButton(this, R.drawable.ic_m_rotate, getString(R.string.ml_w_app)) { load(force = true) }
-        val customize = UiKit.iconButton(this, R.drawable.ic_m_sliders, getString(R.string.ml_w_customize)) {
+        val customize = UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_w_customize)) {
             WeatherSections.edit(this) { render() }
         }
         starButton = UiKit.iconButton(this, R.drawable.ic_m_star, getString(R.string.ml_w_favorite_add)) { toggleFavorite() }
-        bar = UiKit.appBar(this, getString(R.string.ml_w_app), onBack = { finish() }, actions = listOf(starButton, customize, refreshButton))
+        bar = UiKit.appBar(this, getString(R.string.ml_w_app), onBack = { finish() }, actions = listOf(starButton, refreshButton, customize))
         // A tap on the place's name: the phone's position, the favourites, a search
         bar.title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_m_chevron_down, 0)
         bar.title.compoundDrawablePadding = 4.dpToPx()
@@ -136,17 +132,8 @@ class WeatherActivity : AppCompatActivity() {
         root.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Hours | Days
-        val seg = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            background = UiKit.border(this@WeatherActivity, 18)
-            val p = 3.dpToPx()
-            setPadding(p, p, p, p)
-        }
-        segHours = segment(getString(R.string.ml_w_hours)) { setMode(days = false) }
-        segDays = segment(getString(R.string.ml_w_days)) { setMode(days = true) }
-        seg.addView(segHours, LinearLayout.LayoutParams(0, 36.dpToPx(), 1f))
-        seg.addView(segDays, LinearLayout.LayoutParams(0, 36.dpToPx(), 1f))
-        root.addView(seg, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        root.addView(modes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             setMargins(16.dpToPx(), 4.dpToPx(), 16.dpToPx(), 10.dpToPx())
         })
 
@@ -155,27 +142,10 @@ class WeatherActivity : AppCompatActivity() {
         return root
     }
 
-    private fun segment(label: String, onClick: () -> Unit) = TextView(this).apply {
-        text = label
-        textSize = 14f
-        gravity = Gravity.CENTER
-        setTextColor(UiKit.primary(this@WeatherActivity))
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { onClick() }
-    }
-
     private fun updateSegments() {
-        fun style(view: TextView, selected: Boolean) {
-            view.background = if (selected) GradientDrawable().apply {
-                cornerRadius = 15.dpToPx().toFloat()
-                setColor(ColorUtils.setAlphaComponent(UiKit.primary(this@WeatherActivity), 0x26))
-            } else null
-            view.setTypeface(Typeface.DEFAULT, if (selected) Typeface.BOLD else Typeface.NORMAL)
-            view.setTextColor(if (selected) UiKit.primary(this@WeatherActivity) else UiKit.secondary(this@WeatherActivity))
-        }
-        style(segHours, !showDays)
-        style(segDays, showDays)
+        modes.removeAllViews()
+        modes.addView(UiKit.chip(this, getString(R.string.ml_w_hours), !showDays) { setMode(days = false) })
+        modes.addView(UiKit.chip(this, getString(R.string.ml_w_days), showDays) { setMode(days = true) })
     }
 
     private fun setMode(days: Boolean) {
@@ -323,7 +293,7 @@ class WeatherActivity : AppCompatActivity() {
                 UiKit.emptyState(this, R.drawable.ic_m_crosshair, getString(R.string.ml_w_no_location), getString(R.string.ml_todo_allow)) { requestLocation() }
             loading -> TextView(this).apply {
                 text = getString(R.string.ml_w_loading)
-                textSize = 15f
+                textSize = 16f
                 setTextColor(UiKit.secondary(this@WeatherActivity))
                 gravity = Gravity.CENTER
             }
@@ -427,7 +397,7 @@ class WeatherActivity : AppCompatActivity() {
         }
         val group = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = UiKit.border(this@WeatherActivity, 16)
+            background = UiKit.cardBackground(this@WeatherActivity, 16)
             clipToOutline = true
         }
         val weekMin = days.minOfOrNull { it.min } ?: 0f
@@ -485,7 +455,7 @@ class WeatherActivity : AppCompatActivity() {
         val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(ctx).apply {
             text = dayLabel(day.time)
-            textSize = 15f
+            textSize = 16f
             setTextColor(UiKit.primary(ctx))
             setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
@@ -497,7 +467,7 @@ class WeatherActivity : AppCompatActivity() {
         }
         sub.addView(TextView(ctx).apply {
             text = WeatherIcons.label(ctx, day.code)
-            textSize = 12.5f
+            textSize = 13f
             setTextColor(UiKit.secondary(ctx))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -508,7 +478,7 @@ class WeatherActivity : AppCompatActivity() {
             if (day.precip > 0f) parts.add(String.format(Locale.getDefault(), "%.1f mm", day.precip))
             sub.addView(TextView(ctx).apply {
                 text = parts.joinToString(" · ")
-                textSize = 12.5f
+                textSize = 13f
                 setTextColor(WeatherIcons.RAIN)
                 maxLines = 1
                 setPadding(6.dpToPx(), 0, 0, 0)

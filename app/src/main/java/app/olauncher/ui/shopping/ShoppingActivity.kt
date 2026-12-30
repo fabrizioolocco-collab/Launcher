@@ -155,7 +155,8 @@ class ShoppingActivity : AppCompatActivity() {
             adapter = this@ShoppingActivity.adapter
             overScrollMode = View.OVER_SCROLL_NEVER
             clipToPadding = false
-            setPadding(12.dpToPx(), 6.dpToPx(), 12.dpToPx(), 24.dpToPx())
+            setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 24.dpToPx())
+            addItemDecoration(UiKit.groups(this@ShoppingActivity) { p -> rows.getOrNull(p).let { it != null && it !is Row.DoneHeader } })
         }
         touchHelper.attachToRecyclerView(recycler)
         content.addView(recycler, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -168,24 +169,11 @@ class ShoppingActivity : AppCompatActivity() {
     }
 
     private fun chip(label: String, selected: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) =
-        TextView(this, null, 0, R.style.TextSmall).apply {
-            text = label
-            setTextColor(primary)
-            setShadowLayer(0f, 0f, 0f, 0)
-            setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
-            setPadding(14.dpToPx(), 7.dpToPx(), 14.dpToPx(), 7.dpToPx())
-            background = GradientDrawable().apply {
-                cornerRadius = 20.dpToPx().toFloat()
-                if (selected) setColor(ColorUtils.setAlphaComponent(primary, 0x30))
-                setStroke(1.dpToPx(), if (selected) ColorUtils.setAlphaComponent(primary, 0xA0) else UiKit.line(this@ShoppingActivity))
-            }
-            isClickable = true
-            setOnClickListener { onClick() }
+        UiKit.chip(this, label, selected, onClick).apply {
             if (onLongClick != null) setOnLongClickListener {
                 onLongClick()
                 true
             }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = 8.dpToPx() }
         }
 
     // ---------------------------------------------------------------- data
@@ -413,8 +401,7 @@ class ShoppingActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(6.dpToPx(), 18.dpToPx(), 0, 6.dpToPx())
                 addView(TextView(parent.context).apply {
-                    textSize = 12f
-                    letterSpacing = 0.08f
+                    textSize = 13f
                     setTextColor(secondary)
                     setTypeface(typeface, Typeface.BOLD)
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -433,7 +420,7 @@ class ShoppingActivity : AppCompatActivity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = 52.dpToPx()
-                setPadding(6.dpToPx(), 0, 6.dpToPx(), 0)
+                setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
                 background = UiKit.ripple(parent.context)
                 isClickable = true
                 addView(ImageView(parent.context), LinearLayout.LayoutParams(22.dpToPx(), 22.dpToPx()).apply { marginEnd = 14.dpToPx() })
@@ -442,7 +429,7 @@ class ShoppingActivity : AppCompatActivity() {
                     maxLines = 2
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(TextView(parent.context).apply {
-                    textSize = 14f
+                    textSize = 13f
                     setTextColor(secondary)
                     setPadding(10.dpToPx(), 0, 4.dpToPx(), 0)
                 })
@@ -455,7 +442,7 @@ class ShoppingActivity : AppCompatActivity() {
             val row = rows[position]
             val view = holder.itemView as LinearLayout
             if (row is Row.DoneHeader) {
-                (view.getChildAt(0) as TextView).text = getString(R.string.ml_shop_done_section, row.count).uppercase()
+                (view.getChildAt(0) as TextView).text = getString(R.string.ml_shop_done_section, row.count)
                 return
             }
             val item = (row as? Row.ToBuy)?.item ?: (row as Row.Done).item

@@ -130,7 +130,6 @@ class RecordingActivity : AppCompatActivity() {
         }
         val bar = UiKit.appBar(this, audio.nameWithoutExtension, onBack = { if (searchRow.isVisible) closeSearch() else finish() }, actions = listOf(
             UiKit.iconButton(this, R.drawable.ic_m_search, getString(R.string.ml_rec_find)) { if (searchRow.isVisible) closeSearch() else openSearch() },
-            UiKit.iconButton(this, R.drawable.ic_m_gear, getString(R.string.ml_rec_settings)) { RecorderSettings.show(this) { showChoices() } },
             UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_explorer_more)) { showMenu() },
         ))
         layout.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -146,7 +145,7 @@ class RecordingActivity : AppCompatActivity() {
             UiKit.styleInput(this)
             hint = getString(R.string.ml_rec_find_hint)
             isSingleLine = true
-            textSize = 15f
+            textSize = 16f
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             setOnEditorActionListener { _, _, _ ->
                 moveMatch(1)
@@ -163,7 +162,7 @@ class RecordingActivity : AppCompatActivity() {
         }
         searchRow.addView(searchInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         searchCount = TextView(this, null, 0, R.style.TextSmall).apply {
-            textSize = 12.5f
+            textSize = 13f
             setTextColor(UiKit.secondary(this@RecordingActivity))
             setPadding(10.dpToPx(), 0, 2.dpToPx(), 0)
         }
@@ -176,7 +175,7 @@ class RecordingActivity : AppCompatActivity() {
         val playerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = UiKit.cardBackground(this@RecordingActivity, 18)
+            background = UiKit.cardBackground(this@RecordingActivity, 16)
             setPadding(4.dpToPx(), 4.dpToPx(), 14.dpToPx(), 4.dpToPx())
         }
         playButton = UiKit.iconButton(this, R.drawable.ic_m_play, getString(R.string.ml_rec_play)) { togglePlay() }
@@ -205,7 +204,7 @@ class RecordingActivity : AppCompatActivity() {
         }
         playerRow.addView(seek, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         time = TextView(this, null, 0, R.style.TextSmall).apply {
-            textSize = 12.5f
+            textSize = 13f
             setTextColor(UiKit.secondary(this@RecordingActivity))
         }
         playerRow.addView(time)
@@ -248,7 +247,7 @@ class RecordingActivity : AppCompatActivity() {
         workingRow.addView(pillButton(this, getString(R.string.ml_rec_halt), filled = false, color = primary) {
             RecorderJobs.cancel(this)
         }.apply {
-            textSize = 13.5f
+            textSize = 13f
             setPadding(16.dpToPx(), 0, 16.dpToPx(), 0)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 34.dpToPx()))
         layout.addView(workingRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -296,7 +295,7 @@ class RecordingActivity : AppCompatActivity() {
         // What makes the transcripts and what the AI is, each changed with a tap
         val choices = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun choice(onClick: () -> Unit) = pillButton(this, "", filled = false, color = UiKit.secondary(this)) { onClick() }.apply {
-            textSize = 12.5f
+            textSize = 13f
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
         }
@@ -542,18 +541,15 @@ class RecordingActivity : AppCompatActivity() {
         }
         if (shown != transcript && !shown.isFile) shown = transcript
         chips.removeAllViews()
-        val primary = UiKit.primary(this)
         (listOf(transcript, chat) + writeUps).forEach { file ->
             val label = if (file == transcript) getString(R.string.ml_rec_transcript) else RecorderStore.titleOf(audio, file)
-            val chip = pillButton(this, label, filled = file == shown, color = primary) {
+            val chip = UiKit.chip(this, label, file == shown) {
                 if (file == chat) ChatActivity.open(this, audio)
                 else {
                     shown = file
                     reload()
                 }
             }.apply {
-                textSize = 14f
-                setPadding(16.dpToPx(), 0, 16.dpToPx(), 0)
                 // A long press on a write-up offers to delete it
                 if (file != transcript && file.isFile) setOnLongClickListener {
                     showConfirmDialog(getString(R.string.ml_explorer_delete), getString(R.string.ml_explorer_delete_confirm, label), getString(R.string.ml_explorer_delete)) {
@@ -563,7 +559,7 @@ class RecordingActivity : AppCompatActivity() {
                     true
                 }
             }
-            chips.addView(chip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 36.dpToPx()).apply { marginEnd = 8.dpToPx() })
+            chips.addView(chip)
         }
         val file = shown
         lifecycleScope.launch {
@@ -691,6 +687,7 @@ class RecordingActivity : AppCompatActivity() {
                 }
             },
         )
+        entries += MenuEntry(getString(R.string.ml_rec_settings), icon = R.drawable.ic_m_gear) { RecorderSettings.show(this) { showChoices() } }
         if (AudioCut.canCut(audio)) entries += MenuEntry(getString(R.string.ml_rec_cut), icon = R.drawable.ic_m_crop) { cutAtTime() }
         if (shown != RecorderStore.transcript(audio) && shown.isFile) {
             val file = shown

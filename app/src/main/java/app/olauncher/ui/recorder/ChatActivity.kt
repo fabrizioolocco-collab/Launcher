@@ -87,8 +87,8 @@ class ChatActivity : AppCompatActivity() {
             insets
         }
         val bar = UiKit.appBar(this, getString(R.string.ml_rec_chat), onBack = { finish() }, actions = listOf(
-            UiKit.iconButton(this, R.drawable.ic_m_gear, getString(R.string.ml_rec_settings)) { RecorderSettings.show(this) { showChoice() } },
             UiKit.iconButton(this, R.drawable.ic_m_delete, getString(R.string.ml_rec_chat_clear)) { clear() },
+            UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_rec_settings)) { RecorderSettings.show(this) { showChoice() } },
         ))
         UiKit.setSubtitle(bar, audio.nameWithoutExtension)
         layout.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -112,7 +112,7 @@ class ChatActivity : AppCompatActivity() {
         aiChoice = app.olauncher.helper.pillButton(this, "", filled = false, color = UiKit.secondary(this)) {
             RecorderSettings.pickAi(this) { showChoice() }
         }.apply {
-            textSize = 12.5f
+            textSize = 13f
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
         }

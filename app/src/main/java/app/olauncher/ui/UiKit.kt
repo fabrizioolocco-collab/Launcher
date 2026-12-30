@@ -65,6 +65,41 @@ object UiKit {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = 8.dpToPx() }
     }
 
+    /**
+     * The rows of a list in boxes: each run of rows for which [grouped] is true gets one card behind it,
+     * with thin lines between them. For lists too long to be one view, or with titles among the rows.
+     */
+    fun groups(ctx: Context, grouped: (Int) -> Boolean = { true }) = object : RecyclerView.ItemDecoration() {
+        private val box = cardBackground(ctx, 16)
+        private val paint = Paint().apply { color = line(ctx) }
+        private val thin = 1.dpToPx()
+        // A box that goes on out of sight has its corners there
+        private val beyond = 40.dpToPx()
+
+        override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+            val rows = (0 until parent.childCount).map { parent.getChildAt(it) }
+                .map { parent.getChildLayoutPosition(it) to it }
+                .filter { (position, _) -> position >= 0 && grouped(position) }
+                .sortedBy { it.first }
+            var i = 0
+            while (i < rows.size) {
+                var j = i
+                while (j + 1 < rows.size && rows[j + 1].first == rows[j].first + 1) j++
+                val (from, first) = rows[i]
+                val (to, last) = rows[j]
+                val top = first.top - if (from > 0 && grouped(from - 1)) beyond else 0
+                val bottom = last.bottom + if (to + 1 < state.itemCount && grouped(to + 1)) beyond else 0
+                box.setBounds(first.left, top, first.right, bottom)
+                box.draw(c)
+                for (n in i + 1..j) {
+                    val row = rows[n].second
+                    c.drawRect(row.left.toFloat(), row.top.toFloat(), row.right.toFloat(), (row.top + thin).toFloat(), paint)
+                }
+                i = j + 1
+            }
+        }
+    }
+
     /** Thin lines between the rows of a list drawn as one group. */
     fun rowLines(ctx: Context) = object : RecyclerView.ItemDecoration() {
         private val paint = Paint().apply { color = line(ctx) }
@@ -218,10 +253,7 @@ object UiKit {
     /** Marks a [toolButton] as the active one (filled pill) or not. */
     fun setToolActive(tool: View, active: Boolean) {
         val ctx = tool.context
-        tool.background = if (active) GradientDrawable().apply {
-            cornerRadius = 14.dpToPx().toFloat()
-            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primary(ctx), 0x26))
-        } else ripple(ctx)
+        tool.background = if (active) border(ctx, 14, androidx.core.graphics.ColorUtils.setAlphaComponent(primary(ctx), 0x26), 0) else ripple(ctx)
     }
 
     /** The bottom bar of tools: a row in a bordered card. */

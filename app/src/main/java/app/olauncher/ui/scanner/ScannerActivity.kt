@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.media.MediaScannerConnection
 import android.os.Bundle
 import android.os.Environment
@@ -189,7 +188,6 @@ class ScannerActivity : AppCompatActivity() {
     private fun buildLayout(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -475,14 +473,14 @@ class ScannerActivity : AppCompatActivity() {
                 isClickable = true
                 layoutParams = RecyclerView.LayoutParams(side, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            val box = FrameLayout(parent.context).apply { background = UiKit.border(parent.context, 6, 0xFF333333.toInt()) }
+            val box = FrameLayout(parent.context).apply { background = UiKit.border(parent.context, 6, strokeColor = UiKit.stroke(parent.context)) }
             box.addView(ImageView(parent.context).apply { scaleType = ImageView.ScaleType.FIT_CENTER },
                 FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             val inner = side - 12.dpToPx()
             cell.addView(box, LinearLayout.LayoutParams(inner, inner * 4 / 3))
             cell.addView(TextView(parent.context).apply {
                 setTextColor(UiKit.primary(parent.context))
-                textSize = 12f
+                textSize = 13f
                 maxLines = 1
                 setPadding(0, 4.dpToPx(), 0, 0)
             })

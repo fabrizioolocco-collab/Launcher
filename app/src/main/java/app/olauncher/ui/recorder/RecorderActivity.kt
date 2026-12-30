@@ -202,7 +202,7 @@ class RecorderActivity : AppCompatActivity() {
         bar = UiKit.appBar(this, getString(R.string.ml_rec_app), onBack = { goBack() }, actions = listOf(
             UiKit.iconButton(this, R.drawable.ic_m_search, getString(R.string.ml_explorer_search)) { askSearch() },
             UiKit.iconButton(this, R.drawable.ic_m_add, getString(R.string.ml_rec_add)) { showAddMenu() }.also { addButton = it },
-            UiKit.iconButton(this, R.drawable.ic_m_gear, getString(R.string.ml_rec_settings)) { showSettings() },
+            UiKit.iconButton(this, R.drawable.ic_m_more, getString(R.string.ml_rec_settings)) { showSettings() },
         ))
         layout.addView(bar.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         status = TextView(this, null, 0, R.style.TextSmall).apply {
@@ -218,7 +218,9 @@ class RecorderActivity : AppCompatActivity() {
             adapter = ItemsAdapter()
             overScrollMode = View.OVER_SCROLL_NEVER
             clipToPadding = false
-            setPadding(4.dpToPx(), 0, 4.dpToPx(), 8.dpToPx())
+            setPadding(4.dpToPx(), 4.dpToPx(), 4.dpToPx(), 8.dpToPx())
+            // The page of all the folders is a grid of tiles: no box
+            addItemDecoration(UiKit.groups(this@RecorderActivity) { layoutManager !is GridLayoutManager })
         }
         area.addView(list, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         emptyView = UiKit.emptyState(this, R.drawable.ic_m_mic, getString(R.string.ml_rec_empty)).apply { isVisible = false }
@@ -260,7 +262,7 @@ class RecorderActivity : AppCompatActivity() {
         })
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = UiKit.cardBackground(this@RecorderActivity, 20)
+            background = UiKit.cardBackground(this@RecorderActivity, 16)
             setPadding(8.dpToPx(), 2.dpToPx(), 8.dpToPx(), 8.dpToPx())
         }
         val nav = LinearLayout(this).apply {
@@ -269,7 +271,7 @@ class RecorderActivity : AppCompatActivity() {
         }
         nav.addView(UiKit.iconButton(this, R.drawable.ic_m_left, getString(R.string.ml_rec_month_previous)) { shiftMonth(-1) })
         monthTitle = TextView(this).apply {
-            textSize = 15f
+            textSize = 16f
             setTextColor(primary)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -293,7 +295,7 @@ class RecorderActivity : AppCompatActivity() {
             setMargins(4.dpToPx(), 0, 4.dpToPx(), 0)
         })
         dayLabel = TextView(this, null, 0, R.style.TextSmall).apply {
-            textSize = 12.5f
+            textSize = 13f
             setTextColor(UiKit.secondary(this@RecorderActivity))
             setPadding(12.dpToPx(), 12.dpToPx(), 12.dpToPx(), 2.dpToPx())
         }
@@ -314,13 +316,9 @@ class RecorderActivity : AppCompatActivity() {
 
     /** The first page from [homeData]: the folders' chips, the month with its dots, the chosen day's recordings. */
     private fun renderHome() {
-        val primary = UiKit.primary(this)
         chips.removeAllViews()
         chipsScroll.isVisible = homeData.folders.isNotEmpty()
-        fun chip(label: String, onClick: () -> Unit) = pillButton(this, label, filled = false, color = primary) { onClick() }.apply {
-            textSize = 14f
-            setPadding(14.dpToPx(), 0, 14.dpToPx(), 0)
-        }.also { chips.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 36.dpToPx()).apply { marginEnd = 8.dpToPx() }) }
+        fun chip(label: String, onClick: () -> Unit) = UiKit.chip(this, label, false, onClick).also { chips.addView(it) }
         // With many folders: all of them on a page of their own
         if (homeData.folders.size > 3) chip(getString(R.string.ml_rec_folders_all, homeData.folders.size)) {
             foldersPage = true
@@ -694,7 +692,7 @@ class RecorderActivity : AppCompatActivity() {
                 addView(UiKit.fileTile(ctx, UiKit.FileKind.FOLDER, 44), FrameLayout.LayoutParams(44.dpToPx(), 44.dpToPx(), Gravity.CENTER))
             }, LinearLayout.LayoutParams(side, side))
             cell.addView(TextView(ctx, null, 0, R.style.TextSmall).apply {
-                textSize = 13.5f
+                textSize = 13f
                 setTextColor(UiKit.primary(ctx))
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
@@ -715,7 +713,7 @@ class RecorderActivity : AppCompatActivity() {
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(8.dpToPx(), 10.dpToPx(), 8.dpToPx(), 10.dpToPx())
+                setPadding(12.dpToPx(), 10.dpToPx(), 12.dpToPx(), 10.dpToPx())
                 isClickable = true
                 background = UiKit.ripple(ctx)
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

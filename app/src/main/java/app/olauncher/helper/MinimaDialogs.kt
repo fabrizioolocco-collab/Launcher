@@ -622,10 +622,10 @@ fun pillButton(ctx: Context, label: String, filled: Boolean, color: Int, onClick
             else -> ctx.getColorFromAttr(R.attr.cardColor)
         }
     )
-    background = android.graphics.drawable.GradientDrawable().apply {
-        cornerRadius = 24.dpToPx().toFloat()
-        if (filled) setColor(color) else setStroke(1.dpToPx(), ctx.getColorFromAttr(R.attr.cardStrokeColor))
-    }
+    // Cut corners under the looks that have them, like every other box
+    background = app.olauncher.ui.UiKit.border(
+        ctx, 24, fill = if (filled) color else 0, strokeColor = if (filled) color else ctx.getColorFromAttr(R.attr.cardStrokeColor)
+    )
     isClickable = true
     isFocusable = true
     setOnClickListener { onClick() }
