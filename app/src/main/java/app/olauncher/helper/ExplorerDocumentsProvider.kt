@@ -62,7 +62,7 @@ class ExplorerDocumentsProvider : DocumentsProvider() {
             .add(Root.COLUMN_ROOT_ID, "storage")
             .add(Root.COLUMN_DOCUMENT_ID, storage.path)
             .add(Root.COLUMN_TITLE, context?.getString(R.string.ml_docs_root))
-            .add(Root.COLUMN_ICON, R.mipmap.ic_launcher)
+            .add(Root.COLUMN_ICON, R.drawable.ic_files_launcher)
             .add(Root.COLUMN_FLAGS, Root.FLAG_SUPPORTS_CREATE or Root.FLAG_LOCAL_ONLY or Root.FLAG_SUPPORTS_IS_CHILD)
             .add(Root.COLUMN_AVAILABLE_BYTES, storage.freeSpace)
         return cursor

@@ -85,6 +85,7 @@
         <!-- Built-in file explorer, also listed as "File" in the app list -->
         <activity
             android:name=".ui.FileExplorerActivity"
+            android:icon="@drawable/ic_files_launcher"
             android:exported="false"
             android:label="@string/ml_explorer"
             android:launchMode="singleTask"
@@ -108,7 +109,7 @@
         <activity
             android:name=".ui.FilePickerActivity"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_files_launcher"
             android:label="@string/ml_explorer"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -121,23 +122,15 @@
             </intent-filter>
         </activity>
 
-        <!-- "Save to…" in the explorer, for any file another app opens or shares (an attachment, a download) -->
+        <!-- "Save to…" in the explorer, for any file another app shares. Not for "open": it was offered next to the
+             real app for every single file, and Android asked each time -->
         <activity
             android:name=".ui.SaveToActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_files_launcher"
             android:label="@string/ml_save_to"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -151,12 +144,14 @@
         <!-- The explorer as a folder picker (folder shortcuts, swipe actions) -->
         <activity
             android:name=".ui.FolderPickerActivity"
+            android:icon="@drawable/ic_files_launcher"
             android:exported="false"
             android:label="@string/ml_explorer" />
 
         <!-- Built-in PDF viewer and editor; also offered to other apps opening a PDF -->
         <activity
             android:name=".ui.pdf.PdfViewerActivity"
+            android:icon="@drawable/ic_files_launcher"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:label="@string/ml_pdf_tool"
@@ -227,6 +222,7 @@
         </activity>
         <activity
             android:name=".ui.pdf.PdfPagesActivity"
+            android:icon="@drawable/ic_files_launcher"
             android:exported="false"
             android:taskAffinity="app.minimalauncher.files"
             android:theme="@style/ViewerTheme" />
@@ -239,6 +235,7 @@
         <!-- Document scanner (Google's scanner, then our review and PDF), also listed as "Scanner" in the app list -->
         <activity
             android:name=".ui.scanner.ScannerActivity"
+            android:icon="@drawable/ic_scanner_launcher"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/ml_scan_app"
@@ -251,7 +248,7 @@
             android:name=".ui.media.ViewerEntryActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_gallery_launcher"
             android:label="@string/ml_viewer_app"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
@@ -270,6 +267,9 @@
                 <data android:mimeType="video/*" />
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="application/ogg" />
+                <!-- How some cameras name the preview of a shot -->
+                <data android:mimeType="vnd.android.cursor.item/*" />
+                <data android:mimeType="vnd.android.cursor.dir/*" />
             </intent-filter>
         </activity>
         <!-- Music and audio files opened from the explorer or the search -->
@@ -284,18 +284,21 @@
             android:foregroundServiceType="mediaPlayback" />
         <activity
             android:name=".ui.media.MediaViewerActivity"
+            android:icon="@drawable/ic_gallery_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:taskAffinity="app.minimalauncher.files"
             android:theme="@style/ViewerTheme" />
         <activity
             android:name=".ui.media.PhotoEditActivity"
+            android:icon="@drawable/ic_gallery_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:taskAffinity="app.minimalauncher.files"
             android:theme="@style/ViewerTheme" />
         <activity
             android:name=".ui.media.VideoEditActivity"
+            android:icon="@drawable/ic_gallery_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:taskAffinity="app.minimalauncher.files"
@@ -304,12 +307,14 @@
         <!-- Gallery: the camera's photos with those of the chosen folders, also listed as "Gallery" in the app list -->
         <activity
             android:name=".ui.gallery.GalleryActivity"
+            android:icon="@drawable/ic_gallery_launcher"
             android:exported="false"
             android:label="@string/ml_gallery"
             android:taskAffinity="app.minimalauncher.gallery" />
 
         <activity
             android:name=".ui.gallery.TrashActivity"
+            android:icon="@drawable/ic_gallery_launcher"
             android:exported="false"
             android:label="@string/ml_trash"
             android:taskAffinity="app.minimalauncher.gallery" />
@@ -337,13 +342,14 @@
         <!-- Album grid opened from the home search -->
         <activity
             android:name=".ui.AlbumActivity"
+            android:icon="@drawable/ic_gallery_launcher"
             android:exported="false"
             android:taskAffinity="app.minimalauncher.files" />
 
         <activity-alias
             android:name=".FilesAlias"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_files_launcher"
             android:label="@string/ml_explorer"
             android:targetActivity=".ui.FileExplorerActivity">
             <intent-filter>
@@ -374,6 +380,7 @@
         <!-- Shopping lists, listed as "Spesa" in the app list -->
         <activity
             android:name=".ui.shopping.ShoppingActivity"
+            android:icon="@drawable/ic_shopping_launcher"
             android:exported="false"
             android:label="@string/ml_shop_app"
             android:launchMode="singleTask"
@@ -396,6 +403,7 @@
         <!-- Recorder with transcripts and AI write-ups, listed as "Recorder" in the app list -->
         <activity
             android:name=".ui.recorder.RecorderActivity"
+            android:icon="@drawable/ic_recorder_launcher"
             android:exported="false"
             android:label="@string/ml_rec_app"
             android:launchMode="singleTask"
@@ -403,6 +411,7 @@
 
         <activity
             android:name=".ui.recorder.RecordingActivity"
+            android:icon="@drawable/ic_recorder_launcher"
             android:exported="false"
             android:label="@string/ml_rec_app"
             android:taskAffinity="app.minimalauncher.recorder"
@@ -410,6 +419,7 @@
 
         <activity
             android:name=".ui.recorder.ChatActivity"
+            android:icon="@drawable/ic_recorder_launcher"
             android:exported="false"
             android:label="@string/ml_rec_app"
             android:taskAffinity="app.minimalauncher.recorder"
@@ -464,6 +474,7 @@
         <!-- ToDo app, also listed as "ToDo" in the app list -->
         <activity
             android:name=".ui.todo.TodoActivity"
+            android:icon="@drawable/ic_todo_launcher"
             android:exported="false"
             android:label="@string/ml_todo_app"
             android:launchMode="singleTask"
@@ -541,6 +552,7 @@
         <!-- Compass with degrees and altitude, also listed as "Compass" in the app list -->
         <activity
             android:name=".ui.compass.CompassActivity"
+            android:icon="@drawable/ic_compass_launcher"
             android:exported="false"
             android:label="@string/ml_compass_app"
             android:launchMode="singleTask"
@@ -565,6 +577,7 @@
         <!-- Tube: YouTube with only the search and the channels followed, also listed as "Tube" in the app list -->
         <activity
             android:name=".ui.youtube.YouTubeActivity"
+            android:icon="@drawable/ic_tube_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/ml_yt_app"
@@ -575,6 +588,7 @@
         <!-- Its player, a task of its own so that it can float over the list while another video is looked for -->
         <activity
             android:name=".ui.youtube.YtPlayerActivity"
+            android:icon="@drawable/ic_tube_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/ml_yt_app"
@@ -641,6 +655,7 @@
         <!-- Notes: pages kept in a folder the user chooses, also listed as "Note" in the app list -->
         <activity
             android:name=".ui.notes.NotesActivity"
+            android:icon="@drawable/ic_notes_launcher"
             android:exported="false"
             android:label="@string/ml_notes_app"
             android:launchMode="singleTask"
@@ -650,6 +665,7 @@
         <!-- A PDF in the page of the notebooks: the reader every PDF opens in -->
         <activity
             android:name=".ui.pdf.PdfBookActivity"
+            android:icon="@drawable/ic_files_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/ml_pdf_tool"
@@ -658,6 +674,7 @@
             android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity
             android:name=".ui.notes.NoteEditorActivity"
+            android:icon="@drawable/ic_notes_launcher"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
             android:label="@string/ml_notes_app"

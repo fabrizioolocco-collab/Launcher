@@ -27,6 +27,13 @@ without waiting to be asked: the user installs every change from Obtainium.
 or its binding becomes nullable and the build fails. `ui/ClaudeButtons.kt` is the capsule next to the search
 bar (Claude to talk / to write): it uses the shortcuts published by the Claude app, whose voice one is not documented.
 
+## What Android offers from this app
+
+In "Open with", "Share" and similar dialogs Android draws the icon of the whole application, never the one of the
+activity or alias (checked in AOSP's `ResolverListAdapter`): the only way to be less in the way there is fewer intent
+filters. The user finds these dialogs confusing: don't add an exported filter without asking, never `VIEW` on `*/*`.
+Own icons still count in the app list and, set on the activity itself, in the recent apps.
+
 ## Garmin watch app
 
 `garmin/` is a Connect IQ app (Monkey C) for the Instinct 3 Solar 45mm: today's events and todos,

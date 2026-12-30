@@ -14,7 +14,7 @@ import app.olauncher.helper.showToast
 import java.io.File
 
 /**
- * "Save to…" for any file another app opens or shares (an attachment, a download): the
+ * "Save to…" for any file another app shares (an attachment, a download): the
  * launcher's explorer asks for the folder, the files are copied there and the folder opens.
  */
 class SaveToActivity : Activity() {
@@ -27,35 +27,10 @@ class SaveToActivity : Activity() {
         when (intent?.action) {
             Intent.ACTION_SEND -> (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)?.let { uris += it }
             Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }
-            else -> intent?.data?.let { uris += it }
         }
         if (uris.isEmpty()) {
             finish()
             return
-        }
-        // A photo or a video asked to be shown under a type that is not a picture's (some cameras do, from the
-        // small preview of the shot): the viewer was not offered for it and this was the only answer. It is
-        // shown, not saved. Asked as a picture, both were offered and "Save to" was the one chosen: it stays.
-        if (intent?.action == Intent.ACTION_VIEW) {
-            val declared = intent.type
-            val real = try {
-                contentResolver.getType(uris[0])
-            } catch (e: Exception) {
-                null
-            }
-            fun media(type: String?) = type != null && (type.startsWith("image/") || type.startsWith("video/"))
-            if (!media(declared) && media(real)) {
-                try {
-                    startActivity(
-                        Intent(this, app.olauncher.ui.media.ViewerEntryActivity::class.java).setAction(Intent.ACTION_VIEW)
-                            .setDataAndType(uris[0], real).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                    )
-                    finish()
-                    return
-                } catch (e: Exception) {
-                    // falls back to saving
-                }
-            }
         }
         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
         if (!allowed) {

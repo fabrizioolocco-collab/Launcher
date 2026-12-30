@@ -21,7 +21,9 @@ class ViewerEntryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uri = intent?.data ?: run { finish(); return }
-        val type = intent.type ?: contentResolver.getType(uri)
+        // Some cameras ask with a type that is not a picture's: the file's own one is what counts
+        val declared = intent.type?.takeIf { !it.startsWith("vnd.android.cursor") }
+        val type = declared ?: runCatching { contentResolver.getType(uri) }.getOrNull()
         Thread {
             val local = localFile(uri)
             val file = local ?: copyToCache(uri, type)
