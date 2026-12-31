@@ -541,6 +541,9 @@ class EssentialHome(
             (statusBar - layerY).coerceAtLeast(0) + 6.dpToPx() - slack.first.toFloat()
         } else layer.height * 0.04f
         face.view.translationY = faceTop
+        // Rugged look: the clock is in the calendar's own display, so the face steps aside and the calendar takes its place
+        val inside = slack != null && calendar?.instrument == true
+        face.view.translationX = if (inside) layer.width * 2f else 0f
         val layerTop = IntArray(2).also { layer.getLocationInWindow(it) }[1]
         fun topOf(view: View, fallback: Int) =
             if (view.visibility == View.VISIBLE && view.height > 0) IntArray(2).also { view.getLocationInWindow(it) }[1] - layerTop else fallback
@@ -557,7 +560,8 @@ class EssentialHome(
         allButton.translationY = buttonTop
         val cal = calendar ?: return
         if (!calendarOpen) return
-        val top = if (slack != null) faceTop + face.view.height - slack.second + 2.dpToPx() else faceTop + face.view.height + 14.dpToPx()
+        val top = if (slack != null && inside) faceTop + slack.first
+        else if (slack != null) faceTop + face.view.height - slack.second + 2.dpToPx() else faceTop + face.view.height + 14.dpToPx()
         val height = (buttonTop - GAP_DP.dpToPx() - top).toInt().coerceAtLeast(MIN_CALENDAR_DP.dpToPx())
         cal.translationY = top
         val lp = cal.layoutParams

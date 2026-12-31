@@ -121,6 +121,9 @@ class CalendarWidgetView(
     /** The pieces below are made for one or the other. */
     private val builtLcd = lcd
 
+    /** Rugged look: the widget has a display for the clock, also when a bigger clock above would take its place ([hideClock]). */
+    val instrument get() = builtLcd
+
     /** A colour chosen in the settings, made readable on the display. */
     private fun shown(color: Int) = if (lcd) Skin.onLcd(activity, color) else color
 
@@ -899,7 +902,10 @@ class CalendarWidgetView(
         nextButton.isVisible = config.showArrows
         if (lcd) arrangeInstrument(iconSize)
         styleText(clockText, CalendarText.CLOCK)
-        clockText.isVisible = config.showClock && !hideClock
+        clockText.isVisible = if (lcd) config.showClock || hideClock else config.showClock && !hideClock
+        // The simple view's big clock, in the display instead of above the widget
+        if (lcd && hideClock) clockText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 46f)
+        dateText.maxLines = if (lcd && hideClock) 2 else 1
         styleText(weekText, CalendarText.WEEK)
         if (config.text(CalendarText.WEEK).color == 0) weekText.alpha = 0.6f else weekText.alpha = 1f
         weekText.isVisible = config.showWeek
@@ -1536,8 +1542,8 @@ class CalendarWidgetView(
         (listOf<View>(clockText, dateText, weekText, headLines, headGlass, keyRow) + buttons).forEach { (it.parent as? ViewGroup)?.removeView(it) }
         val stacked = buttons.count { it.isVisible } > 4
         header.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        if (!hideClock) headGlass.addView(clockText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            marginEnd = 10.dpToPx()
+        headGlass.addView(clockText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = 12.dpToPx()
         })
         headLines.addView(dateText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         headLines.addView(weekText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
