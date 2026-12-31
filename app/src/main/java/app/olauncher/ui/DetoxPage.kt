@@ -15,6 +15,7 @@ import androidx.core.view.isVisible
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
+import app.olauncher.helper.Skin
 import app.olauncher.helper.AppNotifications
 import app.olauncher.helper.DetoxManager
 import app.olauncher.helper.IconPackManager
@@ -408,7 +409,7 @@ class DetoxPage(
     }
 
     private fun iconBox(app: AppModel.App, iconSize: Int) = FrameLayout(context).apply {
-        background = if (app.olauncher.helper.Skin.rugged(context)) UiKit.key(context, 12) else GradientDrawable().apply {
+        background = if (Skin.rugged(context)) UiKit.key(context, 12) else GradientDrawable().apply {
             cornerRadius = 12.dpToPx().toFloat()
             setColor(context.getColorFromAttr(R.attr.tileColor))
         }

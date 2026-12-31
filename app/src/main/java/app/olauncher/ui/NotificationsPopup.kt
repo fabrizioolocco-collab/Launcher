@@ -34,6 +34,7 @@ import androidx.core.view.isVisible
 import app.olauncher.R
 import app.olauncher.data.AppModel
 import app.olauncher.data.Prefs
+import app.olauncher.helper.Skin
 import app.olauncher.helper.IconPackManager
 import app.olauncher.helper.NotificationListener
 import app.olauncher.helper.OlDialog
@@ -85,7 +86,7 @@ object NotificationsPopup {
                 setStroke(1.dpToPx(), ctx.getColorFromAttr(R.attr.cardStrokeColor))
             }
             clipToOutline = true
-            if (app.olauncher.helper.Skin.rugged(ctx)) {
+            if (Skin.rugged(ctx)) {
                 background = UiKit.cardBackground(ctx, 24)
                 foreground = null
             }
