@@ -45,6 +45,7 @@ class Prefs(context: Context) {
     private val SKIN = "SKIN"
     private val SKIN_WALLPAPER = "SKIN_WALLPAPER"
     private val SKIN_COLOR = "SKIN_COLOR"
+    private val SKIN_LIGHT = "SKIN_LIGHT"
     private val PRO_MESSAGE_SHOWN = "PRO_MESSAGE_SHOWN"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
     private val SCREEN_TIME_LAST_UPDATED = "SCREEN_TIME_LAST_UPDATED"
@@ -510,6 +511,11 @@ class Prefs(context: Context) {
     var skinColor: String
         get() = prefs.getString(SKIN_COLOR, "").orEmpty()
         set(value) = prefs.edit { putString(SKIN_COLOR, value).apply() }
+
+    /** The rugged look with a light relief: keys and wells, no screws and no display. */
+    var skinLight: Boolean
+        get() = prefs.getBoolean(SKIN_LIGHT, false)
+        set(value) = prefs.edit { putBoolean(SKIN_LIGHT, value).apply() }
 
     /** The look whose wallpaper is set now ("" = the user's own wallpaper). */
     var skinWallpaper: String

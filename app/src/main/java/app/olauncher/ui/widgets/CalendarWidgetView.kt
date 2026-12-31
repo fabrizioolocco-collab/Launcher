@@ -107,7 +107,7 @@ class CalendarWidgetView(
     /** Military and tactical looks: stencil clock in the accent colour, condensed type, military date, countdowns (T−08:54), H24. */
     private val tactical = Skin.military(activity)
     /** Rugged look: the widget is an instrument's display, dark ink on a light glass. */
-    private val rugged = Skin.rugged(activity)
+    private val rugged = Skin.ruggedFull(activity)
     private val lcd get() = rugged && !config.transparent && (config.card || config.background > 0)
     /** The pieces below are made for one or the other. */
     private val builtLcd = lcd

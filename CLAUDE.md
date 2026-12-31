@@ -47,7 +47,7 @@ drawings are not readable over a wallpaper). Done in all of them.
 
 ### The "Rugged" look
 
-`Skin.Kind.RUGGED`, chosen by the user in its full version, in six colours (`Skin.Material`: palette there, theme
+`Skin.Kind.RUGGED`, full (the default) or light (`Prefs.skinLight`: no screws, no display), in six colours (`Skin.Material`: palette there, theme
 overlay `SkinRugged*` in `styles.xml`, change both). Drawn by `helper/RuggedDrawable.kt`: KEY (goes down when pressed,
 with a tick), WELL (fields, dock tray), PLATE (cards, lists, dialogs with screws), SCREEN (the calendar widget: dark ink,
 `Skin.LCD_INK`, chosen colours through `Skin.onLcd`). Rule: what sticks out can be pressed, what is dug in is read or

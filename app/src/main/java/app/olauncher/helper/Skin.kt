@@ -124,6 +124,9 @@ object Skin {
 
     fun rugged(context: Context) = kind(context) == Kind.RUGGED
 
+    /** RUGGED in full: with the screws and the calendar as a display. Light keeps only keys and wells. */
+    fun ruggedFull(context: Context) = rugged(context) && !Prefs(context).skinLight
+
     fun material(context: Context): Material = Prefs(context).skinColor.let { id -> Material.values().firstOrNull { it.id == id } ?: Material.GREY }
 
     /** The look with its colour: what the wallpaper was made for. */
@@ -251,15 +254,15 @@ object Skin {
     ): Drawable {
         val p = palette(context)
         if (rugged(context)) return RuggedDrawable(
-            role,
+            if (role == RuggedDrawable.Role.SCREEN && !ruggedFull(context)) RuggedDrawable.Role.PLATE else role,
             when (role) {
                 RuggedDrawable.Role.WELL -> RuggedDrawable.darker(p.ground, 0.5f)
-                RuggedDrawable.Role.SCREEN -> LCD
+                RuggedDrawable.Role.SCREEN -> if (ruggedFull(context)) LCD else fill ?: p.panel
                 else -> fill ?: p.panel
             },
             // The looks' usual edges give way to light and shade; the others (notifications...) stay
             stroke?.takeIf { it != p.panelStroke } ?: 0,
-            cutDp.dpToPx().toFloat(), screws,
+            cutDp.dpToPx().toFloat(), screws && ruggedFull(context),
         )
         val f = fill ?: p.panel
         val s = stroke ?: p.panelStroke

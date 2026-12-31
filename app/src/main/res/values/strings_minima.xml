@@ -1025,6 +1025,9 @@
     <string name="ml_skin_elegant">Elegant</string>
     <string name="ml_skin_rugged">Rugged</string>
     <string name="ml_skin_color">Colour</string>
+    <string name="ml_skin_relief">Relief</string>
+    <string name="ml_skin_relief_full">Full, with screws and display</string>
+    <string name="ml_skin_relief_light">Light, keys and wells only</string>
     <string name="ml_skin_grey">Tactical grey</string>
     <string name="ml_skin_olive">Olive green</string>
     <string name="ml_skin_coyote">Coyote sand</string>

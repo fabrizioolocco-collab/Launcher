@@ -1022,6 +1022,9 @@
     <string name="ml_skin_elegant">Elegante</string>
     <string name="ml_skin_rugged">Rugged</string>
     <string name="ml_skin_color">Colore</string>
+    <string name="ml_skin_relief">Rilievo</string>
+    <string name="ml_skin_relief_full">Pieno, con viti e display</string>
+    <string name="ml_skin_relief_light">Leggero, solo tasti e incavi</string>
     <string name="ml_skin_grey">Grigio tattico</string>
     <string name="ml_skin_olive">Verde oliva</string>
     <string name="ml_skin_coyote">Sabbia coyote</string>

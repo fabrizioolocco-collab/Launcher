@@ -1166,14 +1166,25 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun chooseMaterial() {
         val ctx = requireContext()
         val current = if (app.olauncher.helper.Skin.rugged(ctx)) app.olauncher.helper.Skin.material(ctx) else null
-        ctx.showMenuDialog(getString(R.string.ml_skin_rugged) + " · " + getString(R.string.ml_skin_color), app.olauncher.helper.Skin.Material.values().map { material ->
-            MenuEntry(getString(material.label), value = if (material == current) "✓" else null, dot = material.palette.panelStroke) {
+        val light = prefs.skinLight
+        fun relief(label: Int, value: Boolean, section: String? = null) =
+            MenuEntry(getString(label), value = if (current != null && light == value) "✓" else null, section = section) {
+                if (current == null || light != value) changeSkin {
+                    prefs.skinLight = value
+                    prefs.skin = app.olauncher.helper.Skin.Kind.RUGGED.id
+                }
+            }
+        ctx.showMenuDialog(getString(R.string.ml_skin_rugged), app.olauncher.helper.Skin.Material.values().mapIndexed { i, material ->
+            MenuEntry(
+                getString(material.label), value = if (material == current) "✓" else null, dot = material.palette.panelStroke,
+                section = if (i == 0) getString(R.string.ml_skin_color) else null,
+            ) {
                 if (material != current) changeSkin {
                     prefs.skinColor = material.id
                     prefs.skin = app.olauncher.helper.Skin.Kind.RUGGED.id
                 }
             }
-        })
+        } + relief(R.string.ml_skin_relief_full, false, getString(R.string.ml_skin_relief)) + relief(R.string.ml_skin_relief_light, true))
     }
 
     private fun changeSkin(change: () -> Unit) {
