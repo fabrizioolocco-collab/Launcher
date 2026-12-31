@@ -116,7 +116,8 @@ class CalendarWidgetView(
      * the player's controls are keys; the battery is a scale of lights.
      */
     private val rugged = Skin.ruggedFull(activity)
-    private val lcd get() = rugged && !config.transparent && (config.card || config.background > 0)
+    /** Whatever the widget's own ground is set to (card, opacity, transparent): the plate takes its place. */
+    private val lcd get() = rugged
     /** The pieces below are made for one or the other. */
     private val builtLcd = lcd
 
@@ -908,8 +909,8 @@ class CalendarWidgetView(
         player.applyStyle()
         background = when {
             // Transparent: the texts straight on the wallpaper
-            config.transparent -> null
             lcd -> Skin.panel(activity, cutDp = 12, screws = true)
+            config.transparent -> null
             // A look: its panel (two cut corners, or a sheet of glass)
             skinned && (config.card || config.background > 0) -> Skin.panel(activity, cutDp = 12, radiusDp = 22).apply {
                 if (!config.card) alpha = config.background * 255 / 100
@@ -1695,7 +1696,7 @@ class CalendarWidgetView(
 
     /** In transparent mode a soft halo behind the letters (dark behind light text, light behind dark) keeps them readable. */
     private fun applyShadow(view: TextView) {
-        if (!config.transparent || config.transparentShadow == CalendarWidgetConfig.SHADOW_NONE) {
+        if (lcd || !config.transparent || config.transparentShadow == CalendarWidgetConfig.SHADOW_NONE) {
             view.setShadowLayer(0f, 0f, 0f, 0)
             return
         }
