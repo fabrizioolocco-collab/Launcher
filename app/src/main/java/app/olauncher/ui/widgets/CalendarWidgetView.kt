@@ -141,6 +141,33 @@ class CalendarWidgetView(
     private val clockFace = Skin.clockFace(activity)
     private val bodyFace = Skin.bodyFace(activity)
 
+    /** Rugged look: a word engraved in the plate, over the piece it names. */
+    private fun plateLabel(textRes: Int) = TextView(activity).apply {
+        text = activity.getString(textRes).uppercase(Locale.getDefault()).replace(".", "")
+        textSize = 9.5f
+        typeface = Typeface.create(bodyFace ?: Typeface.DEFAULT, Typeface.BOLD)
+        letterSpacing = 0.1f
+        includeFontPadding = false
+        maxLines = 1
+        setTextColor(poly.dim)
+        // Engraved: a line of light under the letters
+        setShadowLayer(1f, 0f, 1f, 0x30FFFFFF)
+    }
+    private val battLabel = plateLabel(R.string.ml_cal_battery_short)
+    private val meteoLabel = plateLabel(R.string.ml_cal_label_weather)
+    private val weatherLabels = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+    private val agendaLabel = plateLabel(R.string.ml_cal_label_agenda)
+    /** The scale of lights is in the weather row now (its label follows it). */
+    private var gaugeShown = false
+    /** Rugged look, on the right of the clock's display when it has the whole row: next alarm, sunrise and sunset. */
+    private val infoText = TextView(activity).apply {
+        textSize = 12f
+        includeFontPadding = false
+        gravity = Gravity.END
+        setLineSpacing(4.dpToPx().toFloat(), 1f)
+    }
+    private var infoRoom = false
+
     private val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     /** The next hours: hour, icon, temperature; a tap opens the Weather app (on the hour tapped). */
     private val weatherRow = LinearLayout(activity).apply {
@@ -246,14 +273,24 @@ class CalendarWidgetView(
         }
         arrangeHeader()
         content.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (builtLcd) {
+            weatherLabels.addView(battLabel, LinearLayout.LayoutParams(BATTERY_CELL_DP.dpToPx(), ViewGroup.LayoutParams.WRAP_CONTENT))
+            weatherLabels.addView(meteoLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = 4.dpToPx() })
+            content.addView(weatherLabels, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 8.dpToPx(); marginStart = 3.dpToPx()
+            })
+        }
         content.addView(weatherRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = 8.dpToPx(); bottomMargin = 2.dpToPx()
+            topMargin = if (builtLcd) 3.dpToPx() else 8.dpToPx(); bottomMargin = 2.dpToPx()
+        })
+        if (builtLcd) content.addView(agendaLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 6.dpToPx(); marginStart = 3.dpToPx()
         })
         content.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dpToPx()).apply {
             topMargin = 4.dpToPx(); bottomMargin = 6.dpToPx()
         })
         content.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-            if (builtLcd) topMargin = 4.dpToPx()
+            if (builtLcd) topMargin = 3.dpToPx()
         })
         content.addView(player, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = if (builtLcd) 8.dpToPx() else 4.dpToPx()
@@ -459,6 +496,44 @@ class CalendarWidgetView(
     private var weatherHour = 0L
 
     private fun showWeather() {
+        gaugeShown = false
+        drawWeather()
+        if (!builtLcd) return
+        weatherLabels.isVisible = weatherRow.isVisible
+        battLabel.isVisible = gaugeShown
+        meteoLabel.isVisible = config.showWeather
+        updateInfo()
+    }
+
+    /** Rugged look: what the clock's display says on its right, when it has the room. */
+    private fun updateInfo() {
+        if (!builtLcd) return
+        val now = System.currentTimeMillis()
+        val time = android.text.format.DateFormat.getTimeFormat(activity)
+        val lines = android.text.SpannableStringBuilder()
+        val alarm = try {
+            activity.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock?.triggerTime
+        } catch (e: Exception) {
+            null
+        }
+        if (alarm != null && alarm > now) {
+            val soon = alarm - now < 24 * 3_600_000L
+            val day = if (soon) "" else SimpleDateFormat("EEE", Locale.getDefault()).format(Date(alarm)).uppercase(Locale.getDefault()).replace(".", "") + " "
+            lines.append(TodoSpans.icon(activity, R.drawable.ic_m_alarm, lcdInk, 13.dpToPx())).append(" ").append(day).append(time.format(Date(alarm)))
+        }
+        val today = CalendarEvents.julianDay(now)
+        val sun = if (config.showWeather) WeatherRepository.cached(activity)?.days?.firstOrNull { CalendarEvents.julianDay(it.time) == today } else null
+        if (sun != null && sun.sunrise > 0 && sun.sunset > 0) {
+            if (lines.isNotEmpty()) lines.append("\n")
+            lines.append("\u2191 ").append(time.format(Date(sun.sunrise))).append("  \u2193 ").append(time.format(Date(sun.sunset)))
+        }
+        infoText.typeface = bodyFace ?: Typeface.DEFAULT
+        infoText.setTextColor(ColorUtils.setAlphaComponent(lcdInk, 0xC8))
+        infoText.text = lines
+        infoText.isVisible = infoRoom && lines.isNotEmpty()
+    }
+
+    private fun drawWeather() {
         weatherHour = System.currentTimeMillis() / 3_600_000L
         weatherRow.removeAllViews()
         val battery = config.showBattery && batteryLevel >= 0
@@ -514,7 +589,11 @@ class CalendarWidgetView(
                     typeface = Typeface.DEFAULT
                     gravity = Gravity.CENTER
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                addView(ImageView(activity).apply { setImageResource(WeatherIcons.icon(h.code, h.isDay)) },
+                addView(ImageView(activity).apply {
+                    setImageResource(WeatherIcons.icon(h.code, h.isDay))
+                    // On the display: one ink, like its texts
+                    if (lcd) setColorFilter(primary, PorterDuff.Mode.SRC_IN)
+                },
                     LinearLayout.LayoutParams(22.dpToPx(), 22.dpToPx()).apply { topMargin = 4.dpToPx(); bottomMargin = 4.dpToPx() })
                 addView(text(CalendarText.TIME, if (current) Typeface.BOLD else Typeface.NORMAL).apply {
                     text = activity.getString(R.string.ml_w_degrees, Math.round(h.temp))
@@ -554,7 +633,10 @@ class CalendarWidgetView(
                 any = true
                 val current = day == today
                 cell.setOnClickListener { app.olauncher.ui.weather.WeatherActivity.open(activity, d.time + 12 * 3_600_000L) }
-                cell.addView(ImageView(activity).apply { setImageResource(WeatherIcons.icon(d.code, true)) },
+                cell.addView(ImageView(activity).apply {
+                    setImageResource(WeatherIcons.icon(d.code, true))
+                    if (lcd) setColorFilter(primary, PorterDuff.Mode.SRC_IN)
+                },
                     LinearLayout.LayoutParams(22.dpToPx(), 22.dpToPx()).apply { bottomMargin = 4.dpToPx() })
                 cell.addView(text(CalendarText.TIME, if (current) Typeface.BOLD else Typeface.NORMAL).apply {
                     text = activity.getString(R.string.ml_w_degrees, Math.round(d.max))
@@ -657,6 +739,7 @@ class CalendarWidgetView(
 
     /** Rugged look: a scale of lights dug into the plate, with the percentage under it. */
     private fun addBatteryGauge() {
+        gaugeShown = true
         weatherRow.addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -665,7 +748,7 @@ class CalendarWidgetView(
             minimumHeight = 54.dpToPx()
             contentDescription = "${activity.getString(R.string.ml_battery_widget)} $batteryLevel%"
             setOnClickListener { openBatteryUsage() }
-            addView(LedScale(activity, batteryLevel), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(LedScale(activity, batteryLevel, batteryCharging), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(TextView(activity).apply {
                 text = if (batteryCharging) "\u26A1$batteryLevel" else batteryLevel.toString()
                 textSize = 11f
@@ -680,8 +763,29 @@ class CalendarWidgetView(
         })
     }
 
+    /** Rugged look: a small light in the corner of a key that is on (a filter hiding something). */
+    private class KeyLed : android.graphics.drawable.Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        override fun draw(canvas: Canvas) {
+            val d = 1.dpToPx().toFloat()
+            val x = bounds.right - 8 * d
+            val y = bounds.top + 8 * d
+            paint.color = 0xA0000000.toInt()
+            canvas.drawCircle(x, y, 3.8f * d, paint)
+            paint.color = 0xFF58D36F.toInt()
+            canvas.drawCircle(x, y, 2.6f * d, paint)
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
     /** Five lights, lit from the bottom: green, orange under 30%, red under 15%. */
-    private class LedScale(context: Context, private val level: Int) : View(context) {
+    private class LedScale(context: Context, private val level: Int, private val charging: Boolean) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val rect = RectF()
 
@@ -699,9 +803,12 @@ class CalendarWidgetView(
             for (i in 0 until 5) {
                 val top = height - (i + 1) * h - i * gap
                 rect.set(0f, top, width.toFloat(), top + h)
-                paint.color = if (i < lit) on else 0x99000000.toInt()
+                // Charging: the highest light blinks
+                val blink = charging && level < 100 && i == lit - 1 && (android.os.SystemClock.uptimeMillis() / 700L) % 2L == 1L
+                paint.color = if (i < lit && !blink) on else 0x99000000.toInt()
                 canvas.drawRoundRect(rect, d, d, paint)
             }
+            if (charging && level < 100) postInvalidateDelayed(700)
         }
     }
 
@@ -876,7 +983,8 @@ class CalendarWidgetView(
         val tint = config.text(CalendarText.HEADER).color.takeIf { it != 0 }?.let { shown(it) } ?: primary
         if (lcd) buttons.forEach {
             // Keys of the plate: placed by arrangeInstrument, once it is known which ones show
-            it.setColorFilter(poly.text, PorterDuff.Mode.SRC_IN)
+            // The two that add something stand out in the accent
+            it.setColorFilter(if (it === eventButton || it === todoButton) poly.accent else poly.text, PorterDuff.Mode.SRC_IN)
             if (it.background !is RuggedDrawable) it.background = key()
         } else {
             buttons.forEach {
@@ -898,6 +1006,10 @@ class CalendarWidgetView(
             }
         )
         todoFilterButton.contentDescription = activity.getString(FILTER_NAMES[config.todoFilter])
+        if (lcd) {
+            calendarFilterButton.foreground = if (config.filtering) KeyLed() else null
+            todoFilterButton.foreground = if (config.todoFilter == CalendarWidgetConfig.TODO_HIDE_DONE || config.todoFilter == CalendarWidgetConfig.TODO_HIDE_ALL) KeyLed() else null
+        }
         prevButton.isVisible = config.showArrows
         nextButton.isVisible = config.showArrows
         if (lcd) arrangeInstrument(iconSize)
@@ -969,6 +1081,7 @@ class CalendarWidgetView(
         weekText.paintFlags = if (config.weekView) weekText.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
         else weekText.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
         fitDate()
+        updateInfo()
     }
 
     private fun isoWeek(millis: Long): Int = java.util.Calendar.getInstance().apply {
@@ -1539,7 +1652,7 @@ class CalendarWidgetView(
      * under it when more than four show.
      */
     private fun arrangeInstrument(iconSize: Int) {
-        (listOf<View>(clockText, dateText, weekText, headLines, headGlass, keyRow) + buttons).forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        (listOf<View>(clockText, dateText, weekText, infoText, headLines, headGlass, keyRow) + buttons).forEach { (it.parent as? ViewGroup)?.removeView(it) }
         val stacked = buttons.count { it.isVisible } > 4
         header.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         headGlass.addView(clockText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -1550,6 +1663,9 @@ class CalendarWidgetView(
             topMargin = 3.dpToPx()
         })
         headGlass.addView(headLines, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        headGlass.addView(infoText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = 8.dpToPx() })
+        infoRoom = stacked
+        updateInfo()
         if (stacked) {
             header.addView(headGlass, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             buttons.forEach { keyRow.addView(it, LinearLayout.LayoutParams(0, 42.dpToPx(), 1f).apply { marginStart = 3.dpToPx(); marginEnd = 3.dpToPx() }) }
