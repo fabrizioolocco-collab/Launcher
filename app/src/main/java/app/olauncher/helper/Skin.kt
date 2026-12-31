@@ -91,30 +91,14 @@ object Skin {
         )),
     }
 
-    /** The display of the RUGGED look, its ink, and a red that can be read on it. */
-    const val LCD = 0xFFAEB898.toInt()
-    const val LCD_INK = 0xFF161C12.toInt()
-    const val LCD_ALERT = 0xFF8E1B10.toInt()
+    /** The glass of the RUGGED look's displays: light with dark ink, or lit from behind (amber on black). */
+    fun lcd(context: Context) = if (Prefs(context).skinLcdNight) 0xFF17130B.toInt() else 0xFFAEB898.toInt()
 
-    private val MILITARY = Palette(
-        text = 0xFFD9D2AE.toInt(), dim = 0xFF8E8A6C.toInt(), accent = 0xFFC8AE6E.toInt(),
-        panel = 0xFF1F2318.toInt(), panelStroke = 0xFF343A28.toInt(), ground = 0xFF121410.toInt(),
-        alert = 0xFFFF7A1A.toInt(), iconTint = 0xFFC8AE6E.toInt(),
-    )
-    private val TACTICAL = Palette(
-        text = 0xFFD5D8DA.toInt(), dim = 0xFF80868B.toInt(), accent = 0xFFB8BFC5.toInt(),
-        panel = 0xFF15171A.toInt(), panelStroke = 0xFF2B2F33.toInt(), ground = 0xFF0A0B0C.toInt(),
-        alert = 0xFFFF7A1A.toInt(), iconTint = 0,
-    )
-    private val ELEGANT = Palette(
-        text = 0xFFFFFFFF.toInt(), dim = 0xFFB4B8CC.toInt(), accent = 0xFFE7C9A1.toInt(),
-        panel = 0x1FFFFFFF, panelStroke = 0x38FFFFFF, ground = 0xFF15172B.toInt(),
-        alert = 0xFFFFB0A6.toInt(), iconTint = 0,
-    )
+    /** The ink on [lcd]. */
+    fun lcdInk(context: Context) = if (Prefs(context).skinLcdNight) 0xFFFFB347.toInt() else 0xFF161C12.toInt()
 
-    fun kind(context: Context): Kind = Prefs(context).skin.let { id -> Kind.values().firstOrNull { it.id == id } ?: Kind.NONE }
-
-    fun isOn(context: Context) = kind(context) != Kind.NONE
+    /** A red that can be read on [lcd]. */
+    fun lcdAlert(context: Context) = if (Prefs(context).skinLcdNight) 0xFFFF6A55.toInt() else 0xFF8E1B10.toInt()
 
     /** Cut corners, stencil and condensed type. */
     fun cut(context: Context) = kind(context).let { it == Kind.MILITARY || it == Kind.TACTICAL || it == Kind.RUGGED }
@@ -144,11 +128,14 @@ object Skin {
     fun ground(context: Context): Drawable =
         if (rugged(context)) RuggedDrawable.Ground(palette(context).ground) else android.graphics.drawable.ColorDrawable(palette(context).ground)
 
-    /** [color] made dark enough to be read on the display ([LCD]), keeping its hue. */
-    fun onLcd(color: Int): Int {
+    /** [color] made readable on the display ([lcd]): darker on the light glass, lighter on the lit one, keeping its hue. */
+    fun onLcd(context: Context, color: Int): Int {
+        val glass = lcd(context)
+        val toward = if (androidx.core.graphics.ColorUtils.calculateLuminance(glass) < 0.5) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
         var c = color or 0xFF000000.toInt()
-        while (androidx.core.graphics.ColorUtils.calculateContrast(c, LCD) < 4.0) {
-            c = androidx.core.graphics.ColorUtils.blendARGB(c, 0xFF000000.toInt(), 0.12f)
+        var steps = 0
+        while (androidx.core.graphics.ColorUtils.calculateContrast(c, glass) < 4.0 && steps++ < 30) {
+            c = androidx.core.graphics.ColorUtils.blendARGB(c, toward, 0.12f)
         }
         return c
     }
@@ -254,10 +241,10 @@ object Skin {
     ): Drawable {
         val p = palette(context)
         if (rugged(context)) return RuggedDrawable(
-            if (role == RuggedDrawable.Role.SCREEN && !ruggedFull(context)) RuggedDrawable.Role.PLATE else role,
+            if ((role == RuggedDrawable.Role.SCREEN || role == RuggedDrawable.Role.GLASS) && !ruggedFull(context)) RuggedDrawable.Role.PLATE else role,
             when (role) {
                 RuggedDrawable.Role.WELL -> RuggedDrawable.darker(p.ground, 0.5f)
-                RuggedDrawable.Role.SCREEN -> if (ruggedFull(context)) LCD else fill ?: p.panel
+                RuggedDrawable.Role.SCREEN, RuggedDrawable.Role.GLASS -> if (ruggedFull(context)) lcd(context) else fill ?: p.panel
                 else -> fill ?: p.panel
             },
             // The looks' usual edges give way to light and shade; the others (notifications...) stay

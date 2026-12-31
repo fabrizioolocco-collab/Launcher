@@ -49,8 +49,9 @@ drawings are not readable over a wallpaper). Done in all of them.
 
 `Skin.Kind.RUGGED`, full (the default) or light (`Prefs.skinLight`: no screws, no display), in six colours (`Skin.Material`: palette there, theme
 overlay `SkinRugged*` in `styles.xml`, change both). Drawn by `helper/RuggedDrawable.kt`: KEY (goes down when pressed,
-with a tick), WELL (fields, dock tray), PLATE (cards, lists, dialogs with screws), SCREEN (the calendar widget: dark ink,
-`Skin.LCD_INK`, chosen colours through `Skin.onLcd`). Rule: what sticks out can be pressed, what is dug in is read or
+with a tick), WELL (fields, dock tray), PLATE (cards, lists, dialogs with screws), GLASS (a display let into a plate: ink `Skin.lcdInk`,
+chosen colours through `Skin.onLcd`; light or backlit, `Prefs.skinLcdNight`), SCREEN (the same with a frame). The calendar
+widget is an instrument: displays for clock, weather hours, agenda and player titles, keys for its buttons and todo ticks. Rule: what sticks out can be pressed, what is dug in is read or
 filled in. New buttons: `UiKit.key`; fields: `UiKit.well`; boxes: `UiKit.cardBackground` / `border`. `Skin.cut` =
 cut corners and stencil type (rugged too), `Skin.military` = capitals, military dates, countdowns (not rugged).
 

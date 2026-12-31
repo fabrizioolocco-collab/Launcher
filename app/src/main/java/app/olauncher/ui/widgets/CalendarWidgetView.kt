@@ -1,5 +1,6 @@
 package app.olauncher.ui.widgets
 
+import app.olauncher.helper.RuggedDrawable
 import app.olauncher.helper.Skin
 import androidx.core.app.ActivityCompat
 import androidx.core.graphics.ColorUtils
@@ -95,9 +96,12 @@ class CalendarWidgetView(
     private var loadedDay = Int.MIN_VALUE
     private var loadJob: Job? = null
     private val themePrimary = activity.getColorFromAttr(R.attr.primaryColor)
+    /** Rugged look: the ink of the displays, and the polymer's colours for what is around them. */
+    private val lcdInk = Skin.lcdInk(activity)
+    private val poly = Skin.palette(activity)
     /** The texts' color: the theme's, or the one chosen for the transparent mode. */
     private val primary: Int
-        get() = if (lcd) Skin.LCD_INK else if (!config.transparent) themePrimary else when (config.transparentText) {
+        get() = if (lcd) lcdInk else if (!config.transparent) themePrimary else when (config.transparentText) {
             CalendarWidgetConfig.TEXT_WHITE -> Color.WHITE
             CalendarWidgetConfig.TEXT_DARK -> DARK_TEXT
             else -> themePrimary
@@ -106,14 +110,30 @@ class CalendarWidgetView(
     private val skinned = Skin.isOn(activity)
     /** Military and tactical looks: stencil clock in the accent colour, condensed type, military date, countdowns (T−08:54), H24. */
     private val tactical = Skin.military(activity)
-    /** Rugged look: the widget is an instrument's display, dark ink on a light glass. */
+    /**
+     * Rugged look: the widget is an instrument on a screwed plate. Clock, weather, agenda and what is playing
+     * are displays let into it ([glass]: their texts in [lcdInk]); the header's buttons, the todos' ticks and
+     * the player's controls are keys; the battery is a scale of lights.
+     */
     private val rugged = Skin.ruggedFull(activity)
     private val lcd get() = rugged && !config.transparent && (config.card || config.background > 0)
     /** The pieces below are made for one or the other. */
     private val builtLcd = lcd
 
     /** A colour chosen in the settings, made readable on the display. */
-    private fun shown(color: Int) = if (lcd) Skin.onLcd(color) else color
+    private fun shown(color: Int) = if (lcd) Skin.onLcd(activity, color) else color
+
+    private fun glass(cutDp: Int = 4) = Skin.panel(activity, cutDp = cutDp, role = RuggedDrawable.Role.GLASS)
+    private fun key(fill: Int = poly.panel, cutDp: Int = 5) = RuggedDrawable(RuggedDrawable.Role.KEY, fill, 0, cutDp.dpToPx().toFloat())
+
+    /** The header's display in the rugged look: the clock, with the date over the week next to it. */
+    private val headGlass = LinearLayout(activity).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    private val headLines = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    /** The header's keys on a row of their own, when they are too many to stay next to the display. */
+    private val keyRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
     private val clockFace = Skin.clockFace(activity)
     private val bodyFace = Skin.bodyFace(activity)
 
@@ -228,10 +248,19 @@ class CalendarWidgetView(
         content.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dpToPx()).apply {
             topMargin = 4.dpToPx(); bottomMargin = 6.dpToPx()
         })
-        content.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        content.addView(player, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = 4.dpToPx()
+        content.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+            if (builtLcd) topMargin = 4.dpToPx()
         })
+        content.addView(player, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = if (builtLcd) 8.dpToPx() else 4.dpToPx()
+        })
+        if (builtLcd) {
+            headGlass.background = glass()
+            headGlass.setPadding(10.dpToPx(), 6.dpToPx(), 10.dpToPx(), 6.dpToPx())
+            headGlass.minimumHeight = 44.dpToPx()
+            scroll.background = glass(6)
+            scroll.setPadding(10.dpToPx(), 8.dpToPx(), 10.dpToPx(), 8.dpToPx())
+        }
         addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         isClickable = true
@@ -241,6 +270,8 @@ class CalendarWidgetView(
 
     /** A long date shrinks (ellipsized) instead of pushing the week number and the buttons out. */
     private fun fitDate() {
+        // In the display the date has a line of its own
+        if (builtLcd) return
         if (header.width == 0) return
         fun need(v: View): Int {
             if (!v.isVisible) return 0
@@ -438,6 +469,7 @@ class CalendarWidgetView(
         if (!WeatherRepository.hasPermission(activity) && WeatherRepository.cached(activity) == null) {
             weatherRow.addView(text(CalendarText.STATUS).apply {
                 setText(R.string.ml_w_no_location)
+                if (lcd) setTextColor(poly.text)
                 alpha = 0.7f
                 setPadding(0, 6.dpToPx(), 0, 6.dpToPx())
                 setOnClickListener {
@@ -486,7 +518,12 @@ class CalendarWidgetView(
                     gravity = Gravity.CENTER
                     if (!current) alpha = 0.85f
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (lcd) background = glass(3)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (lcd) {
+                    marginStart = 2.dpToPx(); marginEnd = 2.dpToPx()
+                }
+            })
         }
         if (hours.isEmpty() && !battery) weatherRow.isVisible = false
     }
@@ -527,8 +564,13 @@ class CalendarWidgetView(
                     typeface = Typeface.DEFAULT
                     gravity = Gravity.CENTER
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                if (lcd) cell.background = glass(3)
             }
-            weatherRow.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            weatherRow.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (lcd) {
+                    marginStart = 1.dpToPx(); marginEnd = 1.dpToPx()
+                }
+            })
         }
         weatherRow.isVisible = any
     }
@@ -578,6 +620,7 @@ class CalendarWidgetView(
 
     /** Vertical battery between a label and the percentage, like the hours next to it; a tap opens the battery usage. */
     private fun addBatteryCell() {
+        if (lcd) return addBatteryGauge()
         weatherRow.addView(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -606,6 +649,56 @@ class CalendarWidgetView(
         }, LinearLayout.LayoutParams(1.dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply {
             topMargin = 8.dpToPx(); bottomMargin = 8.dpToPx(); marginEnd = 2.dpToPx()
         })
+    }
+
+    /** Rugged look: a scale of lights dug into the plate, with the percentage under it. */
+    private fun addBatteryGauge() {
+        weatherRow.addView(LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = Skin.panel(activity, cutDp = 3, role = RuggedDrawable.Role.WELL)
+            setPadding(6.dpToPx(), 6.dpToPx(), 6.dpToPx(), 4.dpToPx())
+            minimumHeight = 54.dpToPx()
+            contentDescription = "${activity.getString(R.string.ml_battery_widget)} $batteryLevel%"
+            setOnClickListener { openBatteryUsage() }
+            addView(LedScale(activity, batteryLevel), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(TextView(activity).apply {
+                text = if (batteryCharging) "\u26A1$batteryLevel" else batteryLevel.toString()
+                textSize = 11f
+                typeface = Typeface.create(bodyFace ?: Typeface.DEFAULT, Typeface.BOLD)
+                includeFontPadding = false
+                gravity = Gravity.CENTER
+                setTextColor(poly.dim)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 3.dpToPx() })
+        }, LinearLayout.LayoutParams((BATTERY_CELL_DP - 4).dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply {
+            marginEnd = 2.dpToPx()
+            if (config.showWeather) marginStart = 2.dpToPx()
+        })
+    }
+
+    /** Five lights, lit from the bottom: green, orange under 30%, red under 15%. */
+    private class LedScale(context: Context, private val level: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rect = RectF()
+
+        override fun onDraw(canvas: Canvas) {
+            val d = resources.displayMetrics.density
+            val gap = 2f * d
+            val h = (height - gap * 4) / 5f
+            if (h <= 0f) return
+            val lit = if (level <= 0) 0 else ((level + 19) / 20).coerceIn(1, 5)
+            val on = when {
+                level < 15 -> 0xFFFF5A4D.toInt()
+                level < 30 -> 0xFFFFA23C.toInt()
+                else -> 0xFF58D36F.toInt()
+            }
+            for (i in 0 until 5) {
+                val top = height - (i + 1) * h - i * gap
+                rect.set(0f, top, width.toFloat(), top + h)
+                paint.color = if (i < lit) on else 0x99000000.toInt()
+                canvas.drawRoundRect(rect, d, d, paint)
+            }
+        }
     }
 
     private fun openBatteryUsage() {
@@ -772,19 +865,25 @@ class CalendarWidgetView(
             return
         }
         header.isVisible = config.showHeader
-        divider.isVisible = config.showHeader
+        divider.isVisible = config.showHeader && !lcd
         divider.setBackgroundColor(ColorUtils.setAlphaComponent(primary, 0x50))
         styleText(dateText, CalendarText.HEADER)
         val iconSize = (config.text(CalendarText.HEADER).sizeSp * 1.35f).toInt().dpToPx()
         val tint = config.text(CalendarText.HEADER).color.takeIf { it != 0 }?.let { shown(it) } ?: primary
-        buttons.forEach {
-            it.layoutParams = LinearLayout.LayoutParams(iconSize + 16.dpToPx(), iconSize + 12.dpToPx())
-            it.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
+        if (lcd) buttons.forEach {
+            // Keys of the plate: placed by arrangeInstrument, once it is known which ones show
+            it.setColorFilter(poly.text, PorterDuff.Mode.SRC_IN)
+            if (it.background !is RuggedDrawable) it.background = key()
+        } else {
+            buttons.forEach {
+                it.layoutParams = LinearLayout.LayoutParams(iconSize + 16.dpToPx(), iconSize + 12.dpToPx())
+                it.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
+            }
+            // Slightly smaller and with little side padding: the date keeps its room
+            val filterIcon = iconSize * 85 / 100
+            calendarFilterButton.layoutParams = LinearLayout.LayoutParams(filterIcon + 4.dpToPx(), iconSize + 12.dpToPx())
+            calendarFilterButton.setPadding(2.dpToPx(), 6.dpToPx(), 2.dpToPx(), 6.dpToPx())
         }
-        // Slightly smaller and with little side padding: the date keeps its room
-        val filterIcon = iconSize * 85 / 100
-        calendarFilterButton.layoutParams = LinearLayout.LayoutParams(filterIcon + 4.dpToPx(), iconSize + 12.dpToPx())
-        calendarFilterButton.setPadding(2.dpToPx(), 6.dpToPx(), 2.dpToPx(), 6.dpToPx())
         calendarFilterButton.isVisible = config.quickCalendars.isNotEmpty()
         calendarFilterButton.setImageResource(if (config.filtering) R.drawable.ic_cal_filter_on else R.drawable.ic_cal_filter)
         todoFilterButton.setImageResource(
@@ -797,6 +896,7 @@ class CalendarWidgetView(
         todoFilterButton.contentDescription = activity.getString(FILTER_NAMES[config.todoFilter])
         prevButton.isVisible = config.showArrows
         nextButton.isVisible = config.showArrows
+        if (lcd) arrangeInstrument(iconSize)
         styleText(clockText, CalendarText.CLOCK)
         clockText.isVisible = config.showClock && !hideClock
         styleText(weekText, CalendarText.WEEK)
@@ -809,7 +909,7 @@ class CalendarWidgetView(
         background = when {
             // Transparent: the texts straight on the wallpaper
             config.transparent -> null
-            lcd -> Skin.panel(activity, role = app.olauncher.helper.RuggedDrawable.Role.SCREEN)
+            lcd -> Skin.panel(activity, cutDp = 12, screws = true)
             // A look: its panel (two cut corners, or a sheet of glass)
             skinned && (config.card || config.background > 0) -> Skin.panel(activity, cutDp = 12, radiusDp = 22).apply {
                 if (!config.card) alpha = config.background * 255 / 100
@@ -827,7 +927,7 @@ class CalendarWidgetView(
             }
             else -> null
         }
-        if (lcd) setPadding(18.dpToPx(), 16.dpToPx(), 18.dpToPx(), 14.dpToPx())
+        if (lcd) setPadding(12.dpToPx(), 14.dpToPx(), 12.dpToPx(), 12.dpToPx())
         else if (config.card && !config.transparent) setPadding(14.dpToPx(), 12.dpToPx(), 14.dpToPx(), 10.dpToPx()) else setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         if (isAttachedToWindow) {
             watchBattery(config.showBattery)
@@ -1202,6 +1302,46 @@ class CalendarWidgetView(
     private fun todoColor(category: Long) =
         TodoStore.category(activity, category)?.color?.or(0xFF000000.toInt())?.let { shown(it) } ?: ColorUtils.setAlphaComponent(primary, 0x80)
 
+    /** The mark of a row's calendar or category: a bar as high as the row; in the rugged look a small light. */
+    private fun addMark(row: LinearLayout, color: Int) {
+        if (lcd) row.addView(View(activity).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+                setStroke(1.dpToPx(), 0x70000000)
+            }
+        }, LinearLayout.LayoutParams(9.dpToPx(), 9.dpToPx()).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            marginEnd = 10.dpToPx()
+        })
+        else row.addView(View(activity).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = 2.dpToPx().toFloat()
+                setColor(color)
+            }
+        }, LinearLayout.LayoutParams(4.dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginEnd = 10.dpToPx() })
+    }
+
+    /** Rugged look: the todo's tick is a small key, which stays down (lit) once done. */
+    private fun tickKey(checked: Boolean, onCheck: () -> Unit) = ImageView(activity).apply {
+        fun paint(on: Boolean) {
+            background = if (on) RuggedDrawable(RuggedDrawable.Role.WELL, poly.accent, 0, 3.dpToPx().toFloat()) else key(cutDp = 3)
+            scrollY = 0
+            imageAlpha = if (on) 255 else 0
+        }
+        setImageResource(R.drawable.ic_m_check)
+        setColorFilter(KEY_INK, PorterDuff.Mode.SRC_IN)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(3.dpToPx(), 3.dpToPx(), 3.dpToPx(), 3.dpToPx())
+        isClickable = true
+        contentDescription = activity.getString(if (checked) R.string.ml_todo_undo else R.string.ml_todo_done)
+        paint(checked)
+        setOnClickListener {
+            paint(!checked)
+            postDelayed({ onCheck() }, 200)
+        }
+    }
+
     /** The bar of the category, the circle to tick, the time, the title and how late it is. */
     private fun todoFrame(color: Int, checked: Boolean, onCheck: () -> Unit): Pair<LinearLayout, LinearLayout> {
         val row = LinearLayout(activity).apply {
@@ -1210,18 +1350,16 @@ class CalendarWidgetView(
             isClickable = true
             isFocusable = true
         }
-        row.addView(View(activity).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = 2.dpToPx().toFloat()
-                setColor(color)
-            }
-        }, LinearLayout.LayoutParams(4.dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginEnd = 10.dpToPx() })
+        addMark(row, color)
         val line = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val size = (config.text(CalendarText.TITLE).sizeSp * 1.15f).toInt().dpToPx()
-        line.addView(TodoCheckView(activity).apply {
+        if (lcd) {
+            val side = maxOf(size, 24.dpToPx())
+            line.addView(tickKey(checked, onCheck), LinearLayout.LayoutParams(side, side).apply { marginEnd = 10.dpToPx() })
+        } else line.addView(TodoCheckView(activity).apply {
             this.color = color
             this.checked = checked
             isClickable = true
@@ -1262,7 +1400,7 @@ class CalendarWidgetView(
             line.addView(text(CalendarText.STATUS).apply {
                 text = it
                 maxLines = 1
-                if (lateDays >= 0) setTextColor(if (lcd) Skin.LCD_ALERT else if (skinned) Skin.palette(activity).alert else TODO_LATE_COLOR)
+                if (lateDays >= 0) setTextColor(if (lcd) Skin.lcdAlert(activity) else if (skinned) Skin.palette(activity).alert else TODO_LATE_COLOR)
                 else if (config.text(CalendarText.STATUS).color == 0) alpha = 0.7f
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = 8.dpToPx() })
         }
@@ -1338,12 +1476,7 @@ class CalendarWidgetView(
             setOnClickListener { CalendarEvents.openEvent(activity, event) }
             if (past && config.pastMode == CalendarWidgetConfig.PAST_DIM) alpha = 0.4f
         }
-        row.addView(View(activity).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = 2.dpToPx().toFloat()
-                setColor(event.color or 0xFF000000.toInt())
-            }
-        }, LinearLayout.LayoutParams(4.dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginEnd = 10.dpToPx() })
+        addMark(row, event.color or 0xFF000000.toInt())
 
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val line = LinearLayout(activity).apply {
@@ -1394,8 +1527,38 @@ class CalendarWidgetView(
             applyConfig()
         }
 
+    /**
+     * Rugged look: clock, date and week in a display, the buttons as keys next to it, or on a row of their own
+     * under it when more than four show.
+     */
+    private fun arrangeInstrument(iconSize: Int) {
+        (listOf<View>(clockText, dateText, weekText, headLines, headGlass, keyRow) + buttons).forEach { (it.parent as? ViewGroup)?.removeView(it) }
+        val stacked = buttons.count { it.isVisible } > 4
+        header.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        if (!hideClock) headGlass.addView(clockText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = 10.dpToPx()
+        })
+        headLines.addView(dateText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        headLines.addView(weekText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 3.dpToPx()
+        })
+        headGlass.addView(headLines, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (stacked) {
+            header.addView(headGlass, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            buttons.forEach { keyRow.addView(it, LinearLayout.LayoutParams(0, 42.dpToPx(), 1f).apply { marginStart = 3.dpToPx(); marginEnd = 3.dpToPx() }) }
+            header.addView(keyRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 7.dpToPx() })
+        } else {
+            header.addView(headGlass, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            buttons.forEach {
+                header.addView(it, LinearLayout.LayoutParams(iconSize + 18.dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginStart = 6.dpToPx() })
+            }
+        }
+    }
+
     /** Clock, date, week, then the buttons on the right; without the clock the filters and the menu go first. */
     private fun arrangeHeader() {
+        // Rugged look: applyConfig places the pieces (arrangeInstrument)
+        if (builtLcd) return
         header.removeAllViews()
         val left = if (hideClock) listOf(calendarFilterButton, todoFilterButton, menuButton) else emptyList()
         left.forEach { header.addView(it) }
@@ -1585,6 +1748,8 @@ class CalendarWidgetView(
         private const val MAX_WEATHER_HOURS = 10
         /** Narrowest an hour of the weather row gets (time, icon, degrees). */
         private const val HOUR_MIN_DP = 36
+        /** What is drawn on a lit (accent) key. */
+        private const val KEY_INK = 0xFF15130A.toInt()
         /** Room of the battery cell and its line. */
         private const val BATTERY_CELL_DP = 36
         private const val UNDO_MS = 4_000L

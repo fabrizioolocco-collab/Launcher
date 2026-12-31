@@ -46,6 +46,7 @@ class Prefs(context: Context) {
     private val SKIN_WALLPAPER = "SKIN_WALLPAPER"
     private val SKIN_COLOR = "SKIN_COLOR"
     private val SKIN_LIGHT = "SKIN_LIGHT"
+    private val SKIN_LCD_NIGHT = "SKIN_LCD_NIGHT"
     private val PRO_MESSAGE_SHOWN = "PRO_MESSAGE_SHOWN"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
     private val SCREEN_TIME_LAST_UPDATED = "SCREEN_TIME_LAST_UPDATED"
@@ -516,6 +517,11 @@ class Prefs(context: Context) {
     var skinLight: Boolean
         get() = prefs.getBoolean(SKIN_LIGHT, false)
         set(value) = prefs.edit { putBoolean(SKIN_LIGHT, value).apply() }
+
+    /** The rugged look's displays lit from behind: amber on black instead of dark ink on a light glass. */
+    var skinLcdNight: Boolean
+        get() = prefs.getBoolean(SKIN_LCD_NIGHT, false)
+        set(value) = prefs.edit { putBoolean(SKIN_LCD_NIGHT, value).apply() }
 
     /** The look whose wallpaper is set now ("" = the user's own wallpaper). */
     var skinWallpaper: String

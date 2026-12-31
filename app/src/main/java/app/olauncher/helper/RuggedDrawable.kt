@@ -27,7 +27,8 @@ import java.util.Random
  *  - KEY sticks out and can be pressed: it goes down under the finger with a dry tick;
  *  - WELL is dug in: where one writes, and the tray of the dock;
  *  - PLATE is a flat sheet with a bevelled edge: cards, lists, dialogs ([screws] in its corners);
- *  - SCREEN is an instrument's display under glass, in a screwed frame (dark ink: [Skin.LCD_INK]).
+ *  - SCREEN is an instrument's display under glass, in a screwed frame (its ink: [Skin.lcdInk]);
+ *  - GLASS is the same display without the frame, let into a plate: the pieces of the calendar widget.
  * What sticks out must always be something to press.
  */
 class RuggedDrawable(
@@ -39,7 +40,7 @@ class RuggedDrawable(
     private val screws: Boolean = false,
 ) : Drawable() {
 
-    enum class Role { KEY, WELL, PLATE, SCREEN }
+    enum class Role { KEY, WELL, PLATE, SCREEN, GLASS }
 
     private val dp = 1.dpToPx().coerceAtLeast(1).toFloat()
     private val face = Path()
@@ -75,6 +76,7 @@ class RuggedDrawable(
             else -> LinearGradient(0f, top, 0f, bottom, 0xB0000000.toInt(), 0x3DFFFFFF, Shader.TileMode.CLAMP)
         }
         shade = if (role == Role.WELL) LinearGradient(0f, top, 0f, top + 8 * dp, 0x99000000.toInt(), 0, Shader.TileMode.CLAMP)
+        else if (role == Role.GLASS) LinearGradient(0f, top, 0f, top + 7 * dp, 0x70000000, 0, Shader.TileMode.CLAMP)
         else if (role == Role.SCREEN) LinearGradient(0f, top + BEZEL * dp, 0f, top + (BEZEL + 9) * dp, 0x80000000.toInt(), 0, Shader.TileMode.CLAMP)
         else null
     }

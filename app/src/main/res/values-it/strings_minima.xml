@@ -1025,6 +1025,9 @@
     <string name="ml_skin_relief">Rilievo</string>
     <string name="ml_skin_relief_full">Pieno, con viti e display</string>
     <string name="ml_skin_relief_light">Leggero, solo tasti e incavi</string>
+    <string name="ml_skin_display">Display</string>
+    <string name="ml_skin_display_day">Chiaro, inchiostro scuro</string>
+    <string name="ml_skin_display_night">Retroilluminato, ambra su nero</string>
     <string name="ml_skin_grey">Grigio tattico</string>
     <string name="ml_skin_olive">Verde oliva</string>
     <string name="ml_skin_coyote">Sabbia coyote</string>

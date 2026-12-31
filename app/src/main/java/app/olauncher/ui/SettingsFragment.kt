@@ -1167,13 +1167,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         val ctx = requireContext()
         val current = if (app.olauncher.helper.Skin.rugged(ctx)) app.olauncher.helper.Skin.material(ctx) else null
         val light = prefs.skinLight
-        fun relief(label: Int, value: Boolean, section: String? = null) =
-            MenuEntry(getString(label), value = if (current != null && light == value) "✓" else null, section = section) {
-                if (current == null || light != value) changeSkin {
-                    prefs.skinLight = value
+        fun choice(label: Int, on: Boolean, section: String? = null, set: () -> Unit) =
+            MenuEntry(getString(label), value = if (current != null && on) "✓" else null, section = section) {
+                if (current == null || !on) changeSkin {
+                    set()
                     prefs.skin = app.olauncher.helper.Skin.Kind.RUGGED.id
                 }
             }
+        fun relief(label: Int, value: Boolean, section: String? = null) = choice(label, light == value, section) { prefs.skinLight = value }
+        val night = prefs.skinLcdNight
+        fun display(label: Int, value: Boolean, section: String? = null) = choice(label, night == value, section) { prefs.skinLcdNight = value }
         ctx.showMenuDialog(getString(R.string.ml_skin_rugged), app.olauncher.helper.Skin.Material.values().mapIndexed { i, material ->
             MenuEntry(
                 getString(material.label), value = if (material == current) "✓" else null, dot = material.palette.panelStroke,
@@ -1184,7 +1187,8 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     prefs.skin = app.olauncher.helper.Skin.Kind.RUGGED.id
                 }
             }
-        } + relief(R.string.ml_skin_relief_full, false, getString(R.string.ml_skin_relief)) + relief(R.string.ml_skin_relief_light, true))
+        } + relief(R.string.ml_skin_relief_full, false, getString(R.string.ml_skin_relief)) + relief(R.string.ml_skin_relief_light, true) +
+            display(R.string.ml_skin_display_day, false, getString(R.string.ml_skin_display)) + display(R.string.ml_skin_display_night, true))
     }
 
     private fun changeSkin(change: () -> Unit) {

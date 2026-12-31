@@ -40,6 +40,7 @@ import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.NotificationListener
 import app.olauncher.helper.NotificationRepository
 import app.olauncher.helper.dpToPx
+import app.olauncher.helper.RuggedDrawable
 import app.olauncher.helper.Skin
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.showDropdown
@@ -58,8 +59,8 @@ import java.text.DecimalFormat
 @SuppressLint("ViewConstructor")
 class MediaPlayerBar(
     private val activity: Activity,
-    /** On the rugged look's display: dark ink. */
-    lcd: Boolean = false,
+    /** Rugged look: the titles on a display, the controls as keys of the polymer around it. */
+    private val lcd: Boolean = false,
     private val style: (TextView, CalendarText) -> Unit,
 ) : LinearLayout(activity) {
 
@@ -83,8 +84,13 @@ class MediaPlayerBar(
         }
 
     private val menuInk = activity.getColorFromAttr(R.attr.primaryColor)
-    private val primary = if (lcd) Skin.LCD_INK else menuInk
-    private val inverse = if (lcd) Skin.LCD else activity.getColorFromAttr(R.attr.primaryInverseColor)
+    private val primary = if (lcd) Skin.lcdInk(activity) else menuInk
+    private val inverse = if (lcd) Skin.lcd(activity) else activity.getColorFromAttr(R.attr.primaryInverseColor)
+    private val poly = Skin.palette(activity)
+    /** What is on the controls: on the polymer in the rugged look, else as the texts. */
+    private val onKeys = if (lcd) poly.text else primary
+
+    private fun key(fill: Int = poly.panel) = RuggedDrawable(RuggedDrawable.Role.KEY, fill, 0, 5.dpToPx().toFloat())
     private val manager = activity.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
     private val listenerComponent = ComponentName(activity, NotificationListener::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -133,9 +139,9 @@ class MediaPlayerBar(
     private val elapsed = text(CalendarText.TIME)
     private val total = text(CalendarText.TIME)
     private val seekBar = SeekBar(activity).apply {
-        progressTintList = ColorStateList.valueOf(primary)
-        progressBackgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(primary, 0x40))
-        thumbTintList = ColorStateList.valueOf(primary)
+        progressTintList = ColorStateList.valueOf(if (lcd) poly.accent else primary)
+        progressBackgroundTintList = ColorStateList.valueOf(if (lcd) 0xC0000000.toInt() else ColorUtils.setAlphaComponent(primary, 0x40))
+        thumbTintList = ColorStateList.valueOf(onKeys)
         splitTrack = false
         setPadding(10.dpToPx(), 0, 10.dpToPx(), 0)
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -160,7 +166,7 @@ class MediaPlayerBar(
     private val speedChip = text(CalendarText.TIME).apply {
         gravity = Gravity.CENTER
         setPadding(9.dpToPx(), 4.dpToPx(), 9.dpToPx(), 4.dpToPx())
-        background = GradientDrawable().apply {
+        background = if (lcd) key() else GradientDrawable().apply {
             cornerRadius = 50.dpToPx().toFloat()
             setStroke(1.dpToPx(), ColorUtils.setAlphaComponent(primary, 0x60))
         }
@@ -172,9 +178,9 @@ class MediaPlayerBar(
     private val forwardLabel = TextView(activity)
     private val backButton = skipButton(R.drawable.ic_mp_replay, backLabel, R.string.ml_player_back) { jump(-skipBack) }
     private val forwardButton = skipButton(R.drawable.ic_mp_forward, forwardLabel, R.string.ml_player_forward) { jump(skipForward) }
-    private val playIcon = ImageView(activity).apply { setColorFilter(inverse, PorterDuff.Mode.SRC_IN) }
+    private val playIcon = ImageView(activity).apply { setColorFilter(if (lcd) KEY_INK else inverse, PorterDuff.Mode.SRC_IN) }
     private val playButton = FrameLayout(activity).apply {
-        background = GradientDrawable().apply {
+        background = if (lcd) key(poly.accent) else GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(primary)
         }
@@ -206,6 +212,7 @@ class MediaPlayerBar(
         orientation = VERTICAL
         isVisible = false
         addView(divider, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dpToPx()).apply { bottomMargin = 10.dpToPx() })
+        divider.isVisible = !lcd
 
         val top = LinearLayout(activity).apply {
             orientation = HORIZONTAL
@@ -217,6 +224,10 @@ class MediaPlayerBar(
         meta.addView(title)
         meta.addView(subtitle, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 3.dpToPx() })
         top.addView(meta, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (lcd) {
+            top.background = Skin.panel(activity, cutDp = 4, role = RuggedDrawable.Role.GLASS)
+            top.setPadding(8.dpToPx(), 7.dpToPx(), 8.dpToPx(), 7.dpToPx())
+        }
         addView(top, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         seekRow.addView(elapsed)
@@ -263,11 +274,13 @@ class MediaPlayerBar(
             it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             it.fontFeatureSettings = "tnum"
             it.alpha = 0.8f
+            if (lcd) it.setTextColor(onKeys)
         }
         style(speedChip, CalendarText.TIME)
         speedChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        if (lcd) speedChip.setTextColor(onKeys)
         listOf(backLabel, forwardLabel).forEach {
-            it.setTextColor(primary)
+            it.setTextColor(onKeys)
             it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
             it.typeface = Typeface.DEFAULT_BOLD
             it.includeFontPadding = false
@@ -664,7 +677,8 @@ class MediaPlayerBar(
 
     private fun trackButton(icon: Int, description: Int, onClick: () -> Unit) = ImageView(activity).apply {
         setImageResource(icon)
-        setColorFilter(primary, PorterDuff.Mode.SRC_IN)
+        setColorFilter(onKeys, PorterDuff.Mode.SRC_IN)
+        if (lcd) background = key()
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         contentDescription = activity.getString(description)
         isClickable = true
@@ -677,10 +691,11 @@ class MediaPlayerBar(
         isClickable = true
         isFocusable = true
         setPadding(6.dpToPx(), 6.dpToPx(), 6.dpToPx(), 6.dpToPx())
+        if (lcd) background = key()
         setOnClickListener { onClick() }
         addView(ImageView(activity).apply {
             setImageResource(icon)
-            setColorFilter(primary, PorterDuff.Mode.SRC_IN)
+            setColorFilter(onKeys, PorterDuff.Mode.SRC_IN)
         }, FrameLayout.LayoutParams(30.dpToPx(), 30.dpToPx(), Gravity.CENTER))
         // The number sits in the middle of the circle of the arrow, a bit low
         addView(label, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
@@ -710,5 +725,7 @@ class MediaPlayerBar(
         private val CYCLE_SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
         private val ALL_SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
         val SKIP_SECONDS = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
+        /** What is drawn on a lit (accent) key. */
+        private const val KEY_INK = 0xFF15130A.toInt()
     }
 }
