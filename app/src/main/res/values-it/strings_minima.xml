@@ -1020,6 +1020,14 @@
     <string name="ml_skin_military">Militare</string>
     <string name="ml_skin_tactical">Tattico</string>
     <string name="ml_skin_elegant">Elegante</string>
+    <string name="ml_skin_rugged">Rugged</string>
+    <string name="ml_skin_color">Colore</string>
+    <string name="ml_skin_grey">Grigio tattico</string>
+    <string name="ml_skin_olive">Verde oliva</string>
+    <string name="ml_skin_coyote">Sabbia coyote</string>
+    <string name="ml_skin_black">Nero</string>
+    <string name="ml_skin_navy">Blu navy</string>
+    <string name="ml_skin_brick">Rosso mattone</string>
     <string name="ml_tactical_late">SCADUTO</string>
     <string name="ml_shop_app">Spesa</string>
     <string name="ml_shop_default_list">Supermercato</string>

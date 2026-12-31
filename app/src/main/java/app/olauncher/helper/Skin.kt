@@ -32,6 +32,8 @@ import java.io.File
  *    military date and countdowns in the calendar widget;
  *  - TACTICAL: the same shapes and texts on graphite and black, steel instead of sand;
  *  - ELEGANT: translucent rounded "glass" panels on a deep wallpaper with soft colours, thin clock.
+ *  - RUGGED: a tool moulded in polymer, in the colour chosen ([Material]): keys that go down, dug-in
+ *    fields, screwed plates and an instrument's display for the calendar (see [RuggedDrawable]).
  * NONE leaves the launcher as it is. The colours come from a theme overlay applied to every
  * activity; the shapes from [panel]; the wallpaper is set (and the previous one put back) by
  * [syncWallpaper].
@@ -43,6 +45,7 @@ object Skin {
         MILITARY("military", R.string.ml_skin_military),
         TACTICAL("tactical", R.string.ml_skin_tactical),
         ELEGANT("elegant", R.string.ml_skin_elegant),
+        RUGGED("rugged", R.string.ml_skin_rugged),
     }
 
     class Palette(
@@ -51,6 +54,47 @@ object Skin {
         /** Multiplied over the home icons (white line icons take this colour); 0 = as they are. */
         val iconTint: Int,
     )
+
+    private const val RUGGED_ACCENT = 0xFFFF8A35.toInt()
+
+    /** The colours of the RUGGED look's polymer. */
+    enum class Material(val id: String, val label: Int, val style: Int, val palette: Palette) {
+        GREY("grey", R.string.ml_skin_grey, R.style.SkinRuggedGrey, Palette(
+            text = 0xFFE6E9EA.toInt(), dim = 0xFFAEB6BA.toInt(), accent = RUGGED_ACCENT,
+            panel = 0xFF363B3E.toInt(), panelStroke = 0xFF4A5054.toInt(), ground = 0xFF2B2F31.toInt(),
+            alert = 0xFFFF7A6B.toInt(), iconTint = 0,
+        )),
+        OLIVE("olive", R.string.ml_skin_olive, R.style.SkinRuggedOlive, Palette(
+            text = 0xFFEBE3BD.toInt(), dim = 0xFFBBB58E.toInt(), accent = RUGGED_ACCENT,
+            panel = 0xFF3A4130.toInt(), panelStroke = 0xFF525A41.toInt(), ground = 0xFF2C3121.toInt(),
+            alert = 0xFFFF7A6B.toInt(), iconTint = 0,
+        )),
+        COYOTE("coyote", R.string.ml_skin_coyote, R.style.SkinRuggedCoyote, Palette(
+            text = 0xFFF6EBD3.toInt(), dim = 0xFFD6C8A9.toInt(), accent = RUGGED_ACCENT,
+            panel = 0xFF574A35.toInt(), panelStroke = 0xFF73634A.toInt(), ground = 0xFF453A29.toInt(),
+            alert = 0xFFFF7A6B.toInt(), iconTint = 0,
+        )),
+        BLACK("black", R.string.ml_skin_black, R.style.SkinRuggedBlack, Palette(
+            text = 0xFFE3E7EA.toInt(), dim = 0xFF98A1A8.toInt(), accent = RUGGED_ACCENT,
+            panel = 0xFF212427.toInt(), panelStroke = 0xFF373C40.toInt(), ground = 0xFF151719.toInt(),
+            alert = 0xFFFF7A6B.toInt(), iconTint = 0,
+        )),
+        NAVY("navy", R.string.ml_skin_navy, R.style.SkinRuggedNavy, Palette(
+            text = 0xFFE6EDF5.toInt(), dim = 0xFFA6B4C5.toInt(), accent = RUGGED_ACCENT,
+            panel = 0xFF283547.toInt(), panelStroke = 0xFF3C4D63.toInt(), ground = 0xFF1C2634.toInt(),
+            alert = 0xFFFF7A6B.toInt(), iconTint = 0,
+        )),
+        BRICK("brick", R.string.ml_skin_brick, R.style.SkinRuggedBrick, Palette(
+            text = 0xFFF8E6E0.toInt(), dim = 0xFFDBB7AD.toInt(), accent = RUGGED_ACCENT,
+            panel = 0xFF522C26.toInt(), panelStroke = 0xFF704037.toInt(), ground = 0xFF3F211C.toInt(),
+            alert = 0xFFFF7A6B.toInt(), iconTint = 0,
+        )),
+    }
+
+    /** The display of the RUGGED look, its ink, and a red that can be read on it. */
+    const val LCD = 0xFFAEB898.toInt()
+    const val LCD_INK = 0xFF161C12.toInt()
+    const val LCD_ALERT = 0xFF8E1B10.toInt()
 
     private val MILITARY = Palette(
         text = 0xFFD9D2AE.toInt(), dim = 0xFF8E8A6C.toInt(), accent = 0xFFC8AE6E.toInt(),
@@ -72,10 +116,20 @@ object Skin {
 
     fun isOn(context: Context) = kind(context) != Kind.NONE
 
-    /** Cut corners, stencil and condensed capitals, military date and countdowns. */
-    fun cut(context: Context) = kind(context).let { it == Kind.MILITARY || it == Kind.TACTICAL }
+    /** Cut corners, stencil and condensed type. */
+    fun cut(context: Context) = kind(context).let { it == Kind.MILITARY || it == Kind.TACTICAL || it == Kind.RUGGED }
 
-    fun palette(context: Context): Palette = palette(kind(context))
+    /** Capitals, military date and countdowns. */
+    fun military(context: Context) = kind(context).let { it == Kind.MILITARY || it == Kind.TACTICAL }
+
+    fun rugged(context: Context) = kind(context) == Kind.RUGGED
+
+    fun material(context: Context): Material = Prefs(context).skinColor.let { id -> Material.values().firstOrNull { it.id == id } ?: Material.GREY }
+
+    /** The look with its colour: what the wallpaper was made for. */
+    private fun look(context: Context) = kind(context).let { if (it == Kind.RUGGED) it.id + ":" + material(context).id else it.id }
+
+    fun palette(context: Context): Palette = kind(context).let { if (it == Kind.RUGGED) material(context).palette else palette(it) }
 
     private fun palette(kind: Kind) = when (kind) {
         Kind.TACTICAL -> TACTICAL
@@ -83,10 +137,24 @@ object Skin {
         else -> MILITARY
     }
 
-    private fun overlay(kind: Kind) = when (kind) {
+    /** What is behind the launcher's own screens: the look's ground, in RUGGED with its grain. */
+    fun ground(context: Context): Drawable =
+        if (rugged(context)) RuggedDrawable.Ground(palette(context).ground) else android.graphics.drawable.ColorDrawable(palette(context).ground)
+
+    /** [color] made dark enough to be read on the display ([LCD]), keeping its hue. */
+    fun onLcd(color: Int): Int {
+        var c = color or 0xFF000000.toInt()
+        while (androidx.core.graphics.ColorUtils.calculateContrast(c, LCD) < 4.0) {
+            c = androidx.core.graphics.ColorUtils.blendARGB(c, 0xFF000000.toInt(), 0.12f)
+        }
+        return c
+    }
+
+    private fun overlay(context: Context) = when (kind(context)) {
         Kind.MILITARY -> R.style.SkinMilitary
         Kind.TACTICAL -> R.style.SkinTactical
         Kind.ELEGANT -> R.style.SkinElegant
+        Kind.RUGGED -> material(context).style
         Kind.NONE -> 0
     }
 
@@ -121,8 +189,7 @@ object Skin {
         a.recycle()
         if (translucent) return
         val window = activity.window
-        val ground = palette(activity).ground
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(ground))
+        window.setBackgroundDrawable(ground(activity))
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         // The theme's "translucent bars" lay a grey veil over the status and navigation bars: off,
         // and the screen still drawn under them (its own padding keeps the content clear), so the
@@ -149,7 +216,7 @@ object Skin {
     }
 
     private fun applyTo(activity: Activity) {
-        val style = overlay(kind(activity))
+        val style = overlay(activity)
         if (style != 0) activity.theme.applyStyle(style, true)
     }
 
@@ -163,7 +230,7 @@ object Skin {
 
     /** The clock's face: stencil on the cut looks, thin on the elegant one. */
     fun clockFace(context: Context): Typeface? = when (kind(context)) {
-        Kind.MILITARY, Kind.TACTICAL -> font(context, R.font.ml_saira_stencil)
+        Kind.MILITARY, Kind.TACTICAL, Kind.RUGGED -> font(context, R.font.ml_saira_stencil)
         Kind.ELEGANT -> Typeface.create("sans-serif-thin", Typeface.NORMAL)
         Kind.NONE -> null
     }
@@ -176,9 +243,24 @@ object Skin {
     /**
      * A panel in the look's shape: two cut corners ([cutDp]) or, on the elegant look, a rounded
      * ([radiusDp]) translucent sheet. [fill] / [stroke] default to the look's panel colours.
+     * [role] and [screws] matter only to RUGGED, where a key, a field and a card differ.
      */
-    fun panel(context: Context, fill: Int? = null, stroke: Int? = null, cutDp: Int = 10, radiusDp: Int = 20): Drawable {
+    fun panel(
+        context: Context, fill: Int? = null, stroke: Int? = null, cutDp: Int = 10, radiusDp: Int = 20,
+        role: RuggedDrawable.Role = RuggedDrawable.Role.PLATE, screws: Boolean = false,
+    ): Drawable {
         val p = palette(context)
+        if (rugged(context)) return RuggedDrawable(
+            role,
+            when (role) {
+                RuggedDrawable.Role.WELL -> RuggedDrawable.darker(p.ground, 0.5f)
+                RuggedDrawable.Role.SCREEN -> LCD
+                else -> fill ?: p.panel
+            },
+            // The looks' usual edges give way to light and shade; the others (notifications...) stay
+            stroke?.takeIf { it != p.panelStroke } ?: 0,
+            cutDp.dpToPx().toFloat(), screws,
+        )
         val f = fill ?: p.panel
         val s = stroke ?: p.panelStroke
         return if (cut(context)) NotchedDrawable(f, s, cutDp.dpToPx().toFloat())
@@ -270,6 +352,11 @@ object Skin {
         val h = (maxOf(metrics.widthPixels, metrics.heightPixels) / 2).coerceAtLeast(720)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        if (kind == Kind.RUGGED) {
+            // Half size here: the grain at half scale comes out as in the screens
+            RuggedDrawable.drawGround(canvas, w.toFloat(), h.toFloat(), palette(context).ground, 0.25f)
+            return bitmap
+        }
         canvas.drawColor(palette(kind).ground)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
         blotches(kind).forEach { b ->
@@ -302,7 +389,8 @@ object Skin {
     fun syncWallpaper(context: Context) {
         val prefs = Prefs(context)
         val kind = kind(context)
-        if (prefs.skinWallpaper == kind.id) return
+        val look = look(context)
+        if (prefs.skinWallpaper == look) return
         try {
             if (kind == Kind.NONE) {
                 val backup = backupFile(context)
@@ -328,7 +416,7 @@ object Skin {
                 setWallpaper(context, bitmap)
                 bitmap.recycle()
             }
-            prefs.skinWallpaper = kind.id
+            prefs.skinWallpaper = look
         } catch (e: Throwable) {
             e.printStackTrace()
         }

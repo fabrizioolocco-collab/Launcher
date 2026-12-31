@@ -540,8 +540,8 @@ class HomeSearchController(
         })
     }
 
-    private fun translucentCard() = GradientDrawable().apply {
-        cornerRadius = 20.dpToPx().toFloat()
+    private fun translucentCard(radiusDp: Int = 20): android.graphics.drawable.Drawable = if (app.olauncher.helper.Skin.rugged(activity)) UiKit.cardBackground(activity, 16) else GradientDrawable().apply {
+        cornerRadius = radiusDp.dpToPx().toFloat()
         setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(UiKit.card(activity), 0xCC))
         setStroke(1.dpToPx(), UiKit.stroke(activity))
     }
@@ -646,10 +646,10 @@ class HomeSearchController(
                 }
                 setTextColor(color)
                 setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
-                background = if (selected) GradientDrawable().apply {
+                background = if (app.olauncher.helper.Skin.rugged(activity)) UiKit.key(activity, 18, if (selected) primary else 0) else if (selected) GradientDrawable().apply {
                     cornerRadius = 18.dpToPx().toFloat()
                     setColor(primary)
-                } else translucentCard().apply { cornerRadius = 18.dpToPx().toFloat() }
+                } else translucentCard(18)
                 ContextCompat.getDrawable(activity, t.icon)?.mutate()?.let { d ->
                     d.setBounds(0, 0, 16.dpToPx(), 16.dpToPx())
                     d.setTint(color)

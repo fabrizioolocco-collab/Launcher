@@ -45,6 +45,15 @@ Long lists, or with titles among the rows: `UiKit.groups` (a decoration that dra
 Meteo keep `ViewerTheme` without a background of their own: the look's ground with a look on, black without (their
 drawings are not readable over a wallpaper). Done in all of them.
 
+### The "Rugged" look
+
+`Skin.Kind.RUGGED`, chosen by the user in its full version, in six colours (`Skin.Material`: palette there, theme
+overlay `SkinRugged*` in `styles.xml`, change both). Drawn by `helper/RuggedDrawable.kt`: KEY (goes down when pressed,
+with a tick), WELL (fields, dock tray), PLATE (cards, lists, dialogs with screws), SCREEN (the calendar widget: dark ink,
+`Skin.LCD_INK`, chosen colours through `Skin.onLcd`). Rule: what sticks out can be pressed, what is dug in is read or
+filled in. New buttons: `UiKit.key`; fields: `UiKit.well`; boxes: `UiKit.cardBackground` / `border`. `Skin.cut` =
+cut corners and stencil type (rugged too), `Skin.military` = capitals, military dates, countdowns (not rugged).
+
 ## Garmin watch app
 
 `garmin/` is a Connect IQ app (Monkey C) for the Instinct 3 Solar 45mm: today's events and todos,

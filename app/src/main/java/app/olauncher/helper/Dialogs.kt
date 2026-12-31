@@ -50,7 +50,7 @@ class OlDialog(context: Context) : AlertDialog(context) {
         // A look is on: the dialog in its shape (two cut corners, or a sheet of glass over the blur)
         if (Skin.isOn(context)) window?.setBackgroundDrawable(
             android.graphics.drawable.InsetDrawable(
-                if (Skin.cut(context)) Skin.panel(context, context.getColorFromAttr(R.attr.cardColor), context.getColorFromAttr(R.attr.cardStrokeColor), 14)
+                if (Skin.cut(context)) Skin.panel(context, context.getColorFromAttr(R.attr.cardColor), context.getColorFromAttr(R.attr.cardStrokeColor), 14, screws = true)
                 else Skin.panel(context, 0xD91D1F38.toInt(), 0x38FFFFFF, radiusDp = 24),
                 20.dpToPx(),
             )

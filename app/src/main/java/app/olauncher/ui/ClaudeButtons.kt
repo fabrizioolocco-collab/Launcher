@@ -12,6 +12,7 @@ import app.olauncher.R
 import app.olauncher.helper.DetoxManager
 import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.Skin
+import app.olauncher.helper.dpToPx
 import app.olauncher.helper.showMenuDialog
 import app.olauncher.helper.showToast
 
@@ -36,7 +37,18 @@ class ClaudeButtons(
     private val prefs = context.getSharedPreferences("app.minimalauncher.claude", Context.MODE_PRIVATE)
 
     init {
-        if (Skin.isOn(context)) capsule.background = Skin.panel(context, cutDp = 8, radiusDp = 24)
+        if (Skin.rugged(context)) {
+            // Two keys of their own instead of one capsule
+            capsule.background = null
+            listOf(voice, write).forEach {
+                it.background = Skin.panel(context, cutDp = 8, role = app.olauncher.helper.RuggedDrawable.Role.KEY)
+                (it.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.marginStart = if (it === write) 8.dpToPx() else 0
+            }
+            // The line between them
+            (capsule as? android.view.ViewGroup)?.let { box ->
+                for (i in 0 until box.childCount) box.getChildAt(i).let { if (it !== voice && it !== write) it.isVisible = false }
+            }
+        } else if (Skin.isOn(context)) capsule.background = Skin.panel(context, cutDp = 8, radiusDp = 24)
         listOf(voice to Mode.VOICE, write to Mode.WRITE).forEach { (view, mode) ->
             view.setOnClickListener { open(mode) }
             view.setOnLongClickListener {

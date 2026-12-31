@@ -56,12 +56,40 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
                 return@Runnable
             }
             longPressed = true
+            if (onTap != null) lift()
             dragging = false
             locked = HomeLock.isOn(view.context)
             view.parent?.requestDisallowInterceptTouchEvent(true)
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             if (!locked) listener?.onLongPress(view)
         }
+    }
+
+    /** The key under an icon goes down with the finger (not when it only starts a swipe). */
+    private val press = Runnable { view.isPressed = true }
+    private val release = Runnable { view.isPressed = false }
+
+    private fun showPress(ev: MotionEvent) {
+        if (onTap == null) return
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                view.removeCallbacks(release)
+                view.postDelayed(press, ViewConfiguration.getTapTimeout().toLong())
+            }
+            MotionEvent.ACTION_MOVE -> if (moved) lift()
+            MotionEvent.ACTION_UP -> if (moved) lift() else {
+                // A quick tap: down and up again
+                view.removeCallbacks(press)
+                view.isPressed = true
+                view.postDelayed(release, ViewConfiguration.getPressedStateDuration().toLong())
+            }
+            MotionEvent.ACTION_CANCEL -> lift()
+        }
+    }
+
+    private fun lift() {
+        view.removeCallbacks(press)
+        view.isPressed = false
     }
 
     private fun track(ev: MotionEvent) {
@@ -82,6 +110,7 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.removeCallbacks(longPressRunnable)
         }
+        showPress(ev)
     }
 
     /** From onInterceptTouchEvent: true once the long press took over. */
@@ -134,5 +163,8 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
         return true
     }
 
-    fun cancel() = view.removeCallbacks(longPressRunnable)
+    fun cancel() {
+        view.removeCallbacks(longPressRunnable)
+        if (onTap != null) lift()
+    }
 }

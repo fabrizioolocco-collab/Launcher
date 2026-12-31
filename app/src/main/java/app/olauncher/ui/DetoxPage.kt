@@ -186,10 +186,7 @@ class DetoxPage(
         setTextColor(primary)
         gravity = Gravity.CENTER
         setPadding(24.dpToPx(), 0, 24.dpToPx(), 0)
-        background = GradientDrawable().apply {
-            cornerRadius = 22.dpToPx().toFloat()
-            setStroke(1.dpToPx(), context.getColorFromAttr(R.attr.cardStrokeColor))
-        }
+        background = UiKit.key(context, 22)
         foreground = UiKit.ripple(context)
         isClickable = true
         setOnClickListener {
@@ -411,7 +408,7 @@ class DetoxPage(
     }
 
     private fun iconBox(app: AppModel.App, iconSize: Int) = FrameLayout(context).apply {
-        background = GradientDrawable().apply {
+        background = if (app.olauncher.helper.Skin.rugged(context)) UiKit.key(context, 12) else GradientDrawable().apply {
             cornerRadius = 12.dpToPx().toFloat()
             setColor(context.getColorFromAttr(R.attr.tileColor))
         }

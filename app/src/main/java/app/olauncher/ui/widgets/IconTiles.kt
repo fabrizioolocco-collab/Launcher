@@ -19,7 +19,7 @@ object IconTiles {
         val dp = sizePx / context.resources.displayMetrics.density
         return Skin.panel(
             context, context.getColorFromAttr(R.attr.tileColor), context.getColorFromAttr(R.attr.cardStrokeColor),
-            (dp * 0.2f).toInt().coerceAtLeast(4), (dp * 0.27f).toInt(),
+            (dp * 0.2f).toInt().coerceAtLeast(4), (dp * 0.27f).toInt(), role = app.olauncher.helper.RuggedDrawable.Role.KEY,
         )
     }
 

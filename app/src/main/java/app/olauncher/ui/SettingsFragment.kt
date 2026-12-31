@@ -1144,7 +1144,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateBoldFont() {
         binding.boldFont.text = getString(if (prefs.boldFont) R.string.on else R.string.off)
-        binding.tacticalTheme.text = getString(app.olauncher.helper.Skin.kind(requireContext()).label)
+        binding.tacticalTheme.text = requireContext().let { ctx ->
+            val kind = app.olauncher.helper.Skin.kind(ctx)
+            getString(kind.label) + if (kind == app.olauncher.helper.Skin.Kind.RUGGED) " · " + getString(app.olauncher.helper.Skin.material(ctx).label) else ""
+        }
     }
 
     /** The look of the whole launcher: colours, shapes, type and wallpaper. It is rebuilt with the one chosen. */
@@ -1153,18 +1156,35 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         val current = app.olauncher.helper.Skin.kind(ctx)
         ctx.showMenuDialog(getString(R.string.ml_tactical_theme), app.olauncher.helper.Skin.Kind.values().map { kind ->
             MenuEntry(getString(kind.label), value = if (kind == current) "✓" else null) {
-                if (kind != current) {
-                    prefs.skin = kind.id
-                    val appContext = ctx.applicationContext
-                    // The wallpaper first (the home is redrawn over it), then the launcher again
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        withContext(Dispatchers.IO) { app.olauncher.helper.Skin.syncWallpaper(appContext) }
-                        AppCompatDelegate.setDefaultNightMode(prefs.effectiveTheme)
-                        activity?.recreate()
-                    }
+                if (kind == app.olauncher.helper.Skin.Kind.RUGGED) chooseMaterial()
+                else if (kind != current) changeSkin { prefs.skin = kind.id }
+            }
+        })
+    }
+
+    /** The rugged look comes in several colours: chosen before it is put on, and changed the same way. */
+    private fun chooseMaterial() {
+        val ctx = requireContext()
+        val current = if (app.olauncher.helper.Skin.rugged(ctx)) app.olauncher.helper.Skin.material(ctx) else null
+        ctx.showMenuDialog(getString(R.string.ml_skin_rugged) + " · " + getString(R.string.ml_skin_color), app.olauncher.helper.Skin.Material.values().map { material ->
+            MenuEntry(getString(material.label), value = if (material == current) "✓" else null, dot = material.palette.panelStroke) {
+                if (material != current) changeSkin {
+                    prefs.skinColor = material.id
+                    prefs.skin = app.olauncher.helper.Skin.Kind.RUGGED.id
                 }
             }
         })
+    }
+
+    private fun changeSkin(change: () -> Unit) {
+        change()
+        val appContext = requireContext().applicationContext
+        // The wallpaper first (the home is redrawn over it), then the launcher again
+        viewLifecycleOwner.lifecycleScope.launch {
+            withContext(Dispatchers.IO) { app.olauncher.helper.Skin.syncWallpaper(appContext) }
+            AppCompatDelegate.setDefaultNightMode(prefs.effectiveTheme)
+            activity?.recreate()
+        }
     }
 
     private fun populateScreenTimeOnOff() {

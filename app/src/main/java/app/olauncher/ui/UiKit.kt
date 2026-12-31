@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.helper.RuggedDrawable
 import app.olauncher.helper.Skin
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
@@ -57,7 +58,7 @@ object UiKit {
         setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
         setTextColor(if (selected) onAccent(ctx) else primary(ctx))
         setPadding(16.dpToPx(), 0, 16.dpToPx(), 0)
-        background = border(ctx, 18, if (selected) accent(ctx) else 0, if (selected) accent(ctx) else stroke(ctx))
+        background = key(ctx, 18, if (selected) accent(ctx) else 0, if (selected) accent(ctx) else stroke(ctx))
         isSelected = selected
         isClickable = true
         isFocusable = true
@@ -209,6 +210,15 @@ object UiKit {
             setStroke(1.dpToPx(), strokeColor)
         }
 
+    /** The ground of a button: like [border], but on the rugged look a key that goes down. */
+    fun key(ctx: Context, radiusDp: Int = 16, fill: Int = 0, strokeColor: Int = stroke(ctx)): Drawable =
+        if (Skin.rugged(ctx)) Skin.panel(ctx, fill.takeIf { it != 0 }, cutDp = (radiusDp * 0.5f).toInt().coerceIn(3, 9), role = RuggedDrawable.Role.KEY)
+        else border(ctx, radiusDp, fill, strokeColor)
+
+    /** Where one writes: like [border], but on the rugged look dug in. */
+    fun well(ctx: Context, radiusDp: Int = 14, fill: Int = 0, strokeColor: Int = line(ctx)): Drawable =
+        if (Skin.rugged(ctx)) Skin.panel(ctx, cutDp = 5, role = RuggedDrawable.Role.WELL) else border(ctx, radiusDp, fill, strokeColor)
+
     /** A card: the card color with its border. */
     fun cardBackground(ctx: Context, radiusDp: Int = 20): Drawable =
         if (Skin.cut(ctx)) Skin.panel(ctx, card(ctx), stroke(ctx), cutDp = (radiusDp * 0.6f).toInt().coerceAtLeast(3))
@@ -221,7 +231,7 @@ object UiKit {
     /** A text field with a rounded border. */
     fun styleInput(input: EditText) {
         val ctx = input.context
-        input.background = border(ctx, 14)
+        input.background = well(ctx)
         input.setTextColor(primary(ctx))
         input.setHintTextColor(secondary(ctx))
         input.setPadding(14.dpToPx(), 10.dpToPx(), 14.dpToPx(), 10.dpToPx())
@@ -253,7 +263,7 @@ object UiKit {
     /** Marks a [toolButton] as the active one (filled pill) or not. */
     fun setToolActive(tool: View, active: Boolean) {
         val ctx = tool.context
-        tool.background = if (active) border(ctx, 14, androidx.core.graphics.ColorUtils.setAlphaComponent(primary(ctx), 0x26), 0) else ripple(ctx)
+        tool.background = if (active) key(ctx, 14, if (Skin.rugged(ctx)) 0 else androidx.core.graphics.ColorUtils.setAlphaComponent(primary(ctx), 0x26), 0) else ripple(ctx)
     }
 
     /** The bottom bar of tools: a row in a bordered card. */

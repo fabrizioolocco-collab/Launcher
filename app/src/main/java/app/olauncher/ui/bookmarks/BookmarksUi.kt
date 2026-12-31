@@ -472,10 +472,7 @@ object BookmarksUi {
             maxLines = 1
             setPadding(12.dpToPx(), 0, 12.dpToPx(), 0)
             val primary = UiKit.primary(ctx)
-            background = GradientDrawable().apply {
-                cornerRadius = 15.dpToPx().toFloat()
-                if (selected) setColor(primary) else setStroke(1.dpToPx(), UiKit.stroke(ctx))
-            }
+            background = UiKit.key(ctx, 15, if (selected) primary else 0, if (selected) primary else UiKit.stroke(ctx))
             setTextColor(if (selected) UiKit.card(ctx) else primary)
             isClickable = true
             setOnClickListener { onClick() }

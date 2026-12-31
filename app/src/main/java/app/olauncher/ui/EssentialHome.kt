@@ -21,6 +21,7 @@ import android.util.TypedValue
 import app.olauncher.R
 import app.olauncher.data.Prefs
 import app.olauncher.helper.IconPackManager
+import app.olauncher.helper.RuggedDrawable
 import app.olauncher.helper.Skin
 import app.olauncher.ui.widgets.HomeWidgetsController
 import kotlinx.coroutines.launch
@@ -366,7 +367,7 @@ class EssentialHome(
     }
 
     private fun panel(notified: Boolean, cut: Int) = if (skinned) Skin.panel(
-        context, if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor), if (notified) red else null, cut, 16,
+        context, if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor), if (notified) red else null, cut, 16, role = RuggedDrawable.Role.KEY,
     ) else GradientDrawable().apply {
         cornerRadius = 16.dpToPx().toFloat()
         setColor(if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor))

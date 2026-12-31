@@ -65,11 +65,7 @@ fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
             textSize = 14f
             setTextColor(getColorFromAttr(R.attr.primaryColor))
             setPadding(20.dpToPx(), 12.dpToPx(), 20.dpToPx(), 12.dpToPx())
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 24.dpToPx().toFloat()
-                setColor(getColorFromAttr(R.attr.cardColor))
-                setStroke(1.dpToPx(), getColorFromAttr(R.attr.cardStrokeColor))
-            }
+            background = app.olauncher.ui.UiKit.cardBackground(this@showToast, 24)
         }
         Toast(this).apply {
             @Suppress("DEPRECATION")

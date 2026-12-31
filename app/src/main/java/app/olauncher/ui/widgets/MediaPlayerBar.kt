@@ -40,6 +40,7 @@ import app.olauncher.helper.MenuEntry
 import app.olauncher.helper.NotificationListener
 import app.olauncher.helper.NotificationRepository
 import app.olauncher.helper.dpToPx
+import app.olauncher.helper.Skin
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.showDropdown
 import java.text.DecimalFormat
@@ -57,6 +58,8 @@ import java.text.DecimalFormat
 @SuppressLint("ViewConstructor")
 class MediaPlayerBar(
     private val activity: Activity,
+    /** On the rugged look's display: dark ink. */
+    lcd: Boolean = false,
     private val style: (TextView, CalendarText) -> Unit,
 ) : LinearLayout(activity) {
 
@@ -79,8 +82,9 @@ class MediaPlayerBar(
             if (isAttachedToWindow) if (value) start() else stop()
         }
 
-    private val primary = activity.getColorFromAttr(R.attr.primaryColor)
-    private val inverse = activity.getColorFromAttr(R.attr.primaryInverseColor)
+    private val menuInk = activity.getColorFromAttr(R.attr.primaryColor)
+    private val primary = if (lcd) Skin.LCD_INK else menuInk
+    private val inverse = if (lcd) Skin.LCD else activity.getColorFromAttr(R.attr.primaryInverseColor)
     private val manager = activity.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
     private val listenerComponent = ComponentName(activity, NotificationListener::class.java)
     private val handler = Handler(Looper.getMainLooper())
@@ -594,7 +598,7 @@ class MediaPlayerBar(
                     addView(TextView(activity).apply {
                         text = appLabel(c.packageName)
                         textSize = 15f
-                        setTextColor(primary)
+                        setTextColor(menuInk)
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                     })
@@ -608,7 +612,7 @@ class MediaPlayerBar(
                 }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 if (c.packageName == current?.packageName) addView(ImageView(activity).apply {
                     setImageResource(R.drawable.ic_m_check)
-                    imageTintList = ColorStateList.valueOf(primary)
+                    imageTintList = ColorStateList.valueOf(menuInk)
                 }, LayoutParams(18.dpToPx(), 18.dpToPx()).apply { marginStart = 8.dpToPx() })
                 setOnClickListener {
                     popup.dismiss()
@@ -626,13 +630,13 @@ class MediaPlayerBar(
             isClickable = true
             addView(ImageView(activity).apply {
                 setImageResource(R.drawable.ic_m_hide)
-                imageTintList = ColorStateList.valueOf(primary)
+                imageTintList = ColorStateList.valueOf(menuInk)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
             }, LayoutParams(30.dpToPx(), 20.dpToPx()).apply { marginEnd = 12.dpToPx() })
             addView(TextView(activity).apply {
                 text = activity.getString(R.string.ml_player_hide)
                 textSize = 15f
-                setTextColor(primary)
+                setTextColor(menuInk)
             })
             setOnClickListener {
                 popup.dismiss()

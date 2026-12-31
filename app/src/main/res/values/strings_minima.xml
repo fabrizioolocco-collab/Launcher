@@ -1023,6 +1023,14 @@
     <string name="ml_skin_military">Military</string>
     <string name="ml_skin_tactical">Tactical</string>
     <string name="ml_skin_elegant">Elegant</string>
+    <string name="ml_skin_rugged">Rugged</string>
+    <string name="ml_skin_color">Colour</string>
+    <string name="ml_skin_grey">Tactical grey</string>
+    <string name="ml_skin_olive">Olive green</string>
+    <string name="ml_skin_coyote">Coyote sand</string>
+    <string name="ml_skin_black">Black</string>
+    <string name="ml_skin_navy">Navy blue</string>
+    <string name="ml_skin_brick">Brick red</string>
     <string name="ml_tactical_late">OVERDUE</string>
     <string name="ml_shop_app">Shopping</string>
     <string name="ml_shop_default_list">Groceries</string>

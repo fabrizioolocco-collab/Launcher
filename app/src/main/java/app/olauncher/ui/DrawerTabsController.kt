@@ -208,7 +208,8 @@ class DrawerTabsController(
         val primary = context.getColorFromAttr(R.attr.primaryColor)
         val filled = selected && !dragging || target
         val radius = if (view.tag == PLUS_ID && view.parent === searchRow) 24 else 17
-        view.background = GradientDrawable().apply {
+        view.background = if (app.olauncher.helper.Skin.rugged(context)) UiKit.key(context, radius, if (filled) primary else 0)
+        else GradientDrawable().apply {
             cornerRadius = radius.dpToPx().toFloat()
             if (filled) setColor(primary)
             else if (dragging) setStroke(2.dpToPx(), primary)

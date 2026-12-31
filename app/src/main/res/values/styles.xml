@@ -136,6 +136,117 @@
         <item name="mainFontFamily">sans-serif-light</item>
     </style>
 
+    <!-- Rugged: polymer in the colour chosen (Skin.Material), orange for what is active -->
+    <style name="SkinRugged">
+        <item name="colorAccent">#FFFF8A35</item>
+        <item name="accentColor">#FFFF8A35</item>
+        <item name="primaryShadeColor">#1AFF8A35</item>
+        <item name="primaryShadeDarkColor">#40FF8A35</item>
+        <item name="mainFontFamily">sans-serif-condensed</item>
+    </style>
+    <style name="SkinRuggedGrey" parent="SkinRugged">
+        <item name="colorPrimary">#FFE6E9EA</item>
+        <item name="primaryColor">#FFE6E9EA</item>
+        <item name="cardColor">#FF363B3E</item>
+        <item name="cardStrokeColor">#FF4A5054</item>
+        <item name="cardLineColor">#FF42484B</item>
+        <item name="secondaryTextColor">#FFAEB6BA</item>
+        <item name="primaryInverseColor">#FF2B2F31</item>
+        <item name="primaryTextShadowColor">#802B2F31</item>
+        <item name="primaryColorTrans50">#80E6E9EA</item>
+        <item name="primaryColorTrans80">#CCE6E9EA</item>
+        <item name="primaryColorInverseTrans50">#802B2F31</item>
+        <item name="primaryColorInverseTrans80">#CC2B2F31</item>
+        <item name="primaryColorInverseTrans90">#E62B2F31</item>
+        <item name="dialogShadeColor">#802B2F31</item>
+        <item name="tileColor">#FF363B3E</item>
+    </style>
+    <style name="SkinRuggedOlive" parent="SkinRugged">
+        <item name="colorPrimary">#FFEBE3BD</item>
+        <item name="primaryColor">#FFEBE3BD</item>
+        <item name="cardColor">#FF3A4130</item>
+        <item name="cardStrokeColor">#FF525A41</item>
+        <item name="cardLineColor">#FF474F3A</item>
+        <item name="secondaryTextColor">#FFBBB58E</item>
+        <item name="primaryInverseColor">#FF2C3121</item>
+        <item name="primaryTextShadowColor">#802C3121</item>
+        <item name="primaryColorTrans50">#80EBE3BD</item>
+        <item name="primaryColorTrans80">#CCEBE3BD</item>
+        <item name="primaryColorInverseTrans50">#802C3121</item>
+        <item name="primaryColorInverseTrans80">#CC2C3121</item>
+        <item name="primaryColorInverseTrans90">#E62C3121</item>
+        <item name="dialogShadeColor">#802C3121</item>
+        <item name="tileColor">#FF3A4130</item>
+    </style>
+    <style name="SkinRuggedCoyote" parent="SkinRugged">
+        <item name="colorPrimary">#FFF6EBD3</item>
+        <item name="primaryColor">#FFF6EBD3</item>
+        <item name="cardColor">#FF574A35</item>
+        <item name="cardStrokeColor">#FF73634A</item>
+        <item name="cardLineColor">#FF665740</item>
+        <item name="secondaryTextColor">#FFD6C8A9</item>
+        <item name="primaryInverseColor">#FF453A29</item>
+        <item name="primaryTextShadowColor">#80453A29</item>
+        <item name="primaryColorTrans50">#80F6EBD3</item>
+        <item name="primaryColorTrans80">#CCF6EBD3</item>
+        <item name="primaryColorInverseTrans50">#80453A29</item>
+        <item name="primaryColorInverseTrans80">#CC453A29</item>
+        <item name="primaryColorInverseTrans90">#E6453A29</item>
+        <item name="dialogShadeColor">#80453A29</item>
+        <item name="tileColor">#FF574A35</item>
+    </style>
+    <style name="SkinRuggedBlack" parent="SkinRugged">
+        <item name="colorPrimary">#FFE3E7EA</item>
+        <item name="primaryColor">#FFE3E7EA</item>
+        <item name="cardColor">#FF212427</item>
+        <item name="cardStrokeColor">#FF373C40</item>
+        <item name="cardLineColor">#FF2C3033</item>
+        <item name="secondaryTextColor">#FF98A1A8</item>
+        <item name="primaryInverseColor">#FF151719</item>
+        <item name="primaryTextShadowColor">#80151719</item>
+        <item name="primaryColorTrans50">#80E3E7EA</item>
+        <item name="primaryColorTrans80">#CCE3E7EA</item>
+        <item name="primaryColorInverseTrans50">#80151719</item>
+        <item name="primaryColorInverseTrans80">#CC151719</item>
+        <item name="primaryColorInverseTrans90">#E6151719</item>
+        <item name="dialogShadeColor">#80151719</item>
+        <item name="tileColor">#FF212427</item>
+    </style>
+    <style name="SkinRuggedNavy" parent="SkinRugged">
+        <item name="colorPrimary">#FFE6EDF5</item>
+        <item name="primaryColor">#FFE6EDF5</item>
+        <item name="cardColor">#FF283547</item>
+        <item name="cardStrokeColor">#FF3C4D63</item>
+        <item name="cardLineColor">#FF334258</item>
+        <item name="secondaryTextColor">#FFA6B4C5</item>
+        <item name="primaryInverseColor">#FF1C2634</item>
+        <item name="primaryTextShadowColor">#801C2634</item>
+        <item name="primaryColorTrans50">#80E6EDF5</item>
+        <item name="primaryColorTrans80">#CCE6EDF5</item>
+        <item name="primaryColorInverseTrans50">#801C2634</item>
+        <item name="primaryColorInverseTrans80">#CC1C2634</item>
+        <item name="primaryColorInverseTrans90">#E61C2634</item>
+        <item name="dialogShadeColor">#801C2634</item>
+        <item name="tileColor">#FF283547</item>
+    </style>
+    <style name="SkinRuggedBrick" parent="SkinRugged">
+        <item name="colorPrimary">#FFF8E6E0</item>
+        <item name="primaryColor">#FFF8E6E0</item>
+        <item name="cardColor">#FF522C26</item>
+        <item name="cardStrokeColor">#FF704037</item>
+        <item name="cardLineColor">#FF623831</item>
+        <item name="secondaryTextColor">#FFDBB7AD</item>
+        <item name="primaryInverseColor">#FF3F211C</item>
+        <item name="primaryTextShadowColor">#803F211C</item>
+        <item name="primaryColorTrans50">#80F8E6E0</item>
+        <item name="primaryColorTrans80">#CCF8E6E0</item>
+        <item name="primaryColorInverseTrans50">#803F211C</item>
+        <item name="primaryColorInverseTrans80">#CC3F211C</item>
+        <item name="primaryColorInverseTrans90">#E63F211C</item>
+        <item name="dialogShadeColor">#803F211C</item>
+        <item name="tileColor">#FF522C26</item>
+    </style>
+
     <style name="WindowAnimationTransition">
         <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
         <item name="android:windowExitAnimation">@android:anim/fade_out</item>

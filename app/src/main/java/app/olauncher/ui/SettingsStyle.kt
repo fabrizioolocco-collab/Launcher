@@ -43,7 +43,7 @@ object SettingsStyle {
             val group = scrollLayout.getChildAt(i) as? LinearLayout ?: continue
             // Only the groups (the search field is no LinearLayout)
             if (group.background == null) continue
-            group.background = if (Skin.cut(ctx)) Skin.panel(ctx, card, stroke, 12)
+            group.background = if (Skin.cut(ctx)) Skin.panel(ctx, card, stroke, 12, screws = true)
             else GradientDrawable().apply {
                 cornerRadius = 20.dpToPx().toFloat()
                 setColor(card)
@@ -58,7 +58,11 @@ object SettingsStyle {
                 }
                 if (j == 0) continue
                 // A line above every row after the title (it follows the row when that is hidden)
-                if (child.background == null) child.background = LayerDrawable(arrayOf(ColorDrawable(line), ColorDrawable(card))).apply {
+                if (child.background == null) child.background = if (Skin.rugged(ctx)) LayerDrawable(arrayOf(ColorDrawable(line))).apply {
+                    // Only the line: the plate's grain stays in sight
+                    setLayerHeight(0, 1.dpToPx())
+                    setLayerGravity(0, Gravity.TOP or Gravity.FILL_HORIZONTAL)
+                } else LayerDrawable(arrayOf(ColorDrawable(line), ColorDrawable(card))).apply {
                     setLayerInset(1, 0, 1.dpToPx(), 0, 0)
                 }
                 child.minimumHeight = 52.dpToPx()
@@ -119,7 +123,7 @@ object SettingsStyle {
         card: Int, stroke: Int, secondary: Int,
     ) {
         val ctx = scrollLayout.context
-        search.background = GradientDrawable().apply {
+        search.background = if (Skin.rugged(ctx)) UiKit.well(ctx) else GradientDrawable().apply {
             cornerRadius = 24.dpToPx().toFloat()
             setColor(card)
             setStroke(1.dpToPx(), stroke)

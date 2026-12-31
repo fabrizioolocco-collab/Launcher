@@ -332,10 +332,7 @@ fun styleTitle(title: TextView) {
 const val DESTRUCTIVE_COLOR = 0xFFE5534B.toInt()
 
 /** A group's border: thin line, rounded [radiusDp]. */
-fun groupBackground(ctx: Context, line: Int, radiusDp: Int) = android.graphics.drawable.GradientDrawable().apply {
-    cornerRadius = radiusDp.dpToPx().toFloat()
-    setStroke(1.dpToPx(), line)
-}
+fun groupBackground(ctx: Context, line: Int, radiusDp: Int): android.graphics.drawable.Drawable = app.olauncher.ui.UiKit.border(ctx, radiusDp, strokeColor = line)
 
 private fun ripple(ctx: Context): android.graphics.drawable.Drawable? {
     val tv = android.util.TypedValue()
@@ -623,7 +620,7 @@ fun pillButton(ctx: Context, label: String, filled: Boolean, color: Int, onClick
         }
     )
     // Cut corners under the looks that have them, like every other box
-    background = app.olauncher.ui.UiKit.border(
+    background = app.olauncher.ui.UiKit.key(
         ctx, 24, fill = if (filled) color else 0, strokeColor = if (filled) color else ctx.getColorFromAttr(R.attr.cardStrokeColor)
     )
     isClickable = true
@@ -1005,11 +1002,7 @@ fun View.showDropdown(entries: List<MenuEntry>): android.widget.PopupWindow {
     val card = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(6.dpToPx(), 6.dpToPx(), 6.dpToPx(), 6.dpToPx())
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = 16.dpToPx().toFloat()
-            setColor(ctx.getColorFromAttr(R.attr.cardColor))
-            setStroke(1.dpToPx(), ctx.getColorFromAttr(R.attr.cardStrokeColor))
-        }
+        background = app.olauncher.ui.UiKit.cardBackground(ctx, 16)
     }
     val popup = android.widget.PopupWindow(card, 220.dpToPx(), ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
         elevation = 8.dpToPx().toFloat()
@@ -1066,6 +1059,9 @@ class PillSwitch(context: Context) : View(context) {
     private val offBorder = context.getColorFromAttr(R.attr.cardStrokeColor)
     private val offKnob = context.getColorFromAttr(R.attr.secondaryTextColor)
     private var animator: android.animation.ValueAnimator? = null
+    private val rugged = Skin.rugged(context)
+    private val accent = context.getColorFromAttr(R.attr.accentColor)
+    private val slot = RuggedDrawable.darker(context.getColorFromAttr(R.attr.primaryInverseColor), 0.5f)
 
     init {
         isClickable = true
@@ -1080,6 +1076,7 @@ class PillSwitch(context: Context) : View(context) {
 
     fun toggle() {
         checked = !checked
+        if (rugged) performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
         onChange?.invoke(checked)
     }
 
@@ -1103,6 +1100,7 @@ class PillSwitch(context: Context) : View(context) {
     override fun onDraw(canvas: android.graphics.Canvas) {
         val h = height.toFloat()
         val w = width.toFloat()
+        if (rugged) return drawLever(canvas, w, h)
         val r = h / 2f
         rect.set(0f, 0f, w, h)
         paint.style = android.graphics.Paint.Style.FILL
@@ -1121,6 +1119,38 @@ class PillSwitch(context: Context) : View(context) {
         paint.style = android.graphics.Paint.Style.FILL
         paint.color = androidx.core.graphics.ColorUtils.blendARGB(offKnob, onKnob, position)
         canvas.drawCircle(cx, r, knobR, paint)
+    }
+
+    /** The rugged look: a ribbed lever in a slot, orange where it left it on. */
+    private fun drawLever(canvas: android.graphics.Canvas, w: Float, h: Float) {
+        val dp = 1f.dpToPxF()
+        val r = 6 * dp
+        paint.style = android.graphics.Paint.Style.FILL
+        rect.set(0f, 0f, w, h)
+        paint.color = 0x3DFFFFFF
+        canvas.drawRoundRect(rect, r, r, paint)
+        rect.set(0f, 0f, w, h - dp)
+        paint.color = androidx.core.graphics.ColorUtils.blendARGB(slot, accent, position)
+        canvas.drawRoundRect(rect, r, r, paint)
+        val knob = w * 0.52f
+        val left = 2 * dp + (w - knob - 4 * dp) * position
+        rect.set(left, 2 * dp, left + knob, h - 2 * dp)
+        paint.color = 0x99000000.toInt()
+        canvas.drawRoundRect(rect, r - dp, r - dp, paint)
+        rect.bottom -= 2 * dp
+        paint.color = android.graphics.Color.BLACK
+        paint.shader = android.graphics.LinearGradient(
+            0f, rect.top, 0f, rect.bottom, RuggedDrawable.lighter(offBorder, 0.22f), onKnob, android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(rect, r - dp, r - dp, paint)
+        paint.shader = null
+        for (i in -1..1) {
+            val x = rect.centerX() + i * 4 * dp
+            paint.color = 0x70000000
+            canvas.drawRect(x - dp / 2, rect.top + 4 * dp, x + dp / 2, rect.bottom - 4 * dp, paint)
+            paint.color = 0x38FFFFFF
+            canvas.drawRect(x + dp / 2, rect.top + 4 * dp, x + dp, rect.bottom - 4 * dp, paint)
+        }
     }
 
     private fun Float.dpToPxF() = this * resources.displayMetrics.density

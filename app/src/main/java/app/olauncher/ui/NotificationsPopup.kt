@@ -85,6 +85,10 @@ object NotificationsPopup {
                 setStroke(1.dpToPx(), ctx.getColorFromAttr(R.attr.cardStrokeColor))
             }
             clipToOutline = true
+            if (app.olauncher.helper.Skin.rugged(ctx)) {
+                background = UiKit.cardBackground(ctx, 24)
+                foreground = null
+            }
         }
 
         // Header: icon, name, count, close

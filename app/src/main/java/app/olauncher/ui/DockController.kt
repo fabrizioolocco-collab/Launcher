@@ -1,6 +1,7 @@
 package app.olauncher.ui
 
 import app.olauncher.ui.recorder.QuickRecord
+import app.olauncher.helper.RuggedDrawable
 import app.olauncher.helper.Skin
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
@@ -142,7 +143,7 @@ class DockController(
         }
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = if (skinned) Skin.panel(context, cutDp = 12, radiusDp = 22) else UiKit.cardBackground(context, 20)
+            background = if (skinned) Skin.panel(context, cutDp = 12, radiusDp = 22, role = RuggedDrawable.Role.WELL) else UiKit.cardBackground(context, 20)
             // No side padding: the card is as wide as the home grid, the tiles sit in its columns
             setPadding(0, 6.dpToPx(), 0, 6.dpToPx())
             // Long press on the card itself (between the tiles): add an app
@@ -201,7 +202,7 @@ class DockController(
         val notified = count > 0
         val red = NotificationBadge.NOTIFICATION_COLOR
         background = if (skinned) Skin.panel(
-            context, if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor), if (notified) red else null, 10, 18,
+            context, if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor), if (notified) red else null, 10, 18, role = RuggedDrawable.Role.KEY,
         ) else GradientDrawable().apply {
             cornerRadius = 18.dpToPx().toFloat()
             setColor(if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor))
@@ -278,7 +279,7 @@ class DockController(
         val recording = QuickRecord.isRecorder(app) && QuickRecord.isRecording
         background = if (skinned) Skin.panel(
             context, if (recording) TILE_GREEN else if (notified) TILE_RED else context.getColorFromAttr(R.attr.tileColor),
-            if (recording) QuickRecord.GREEN else if (notified) NotificationBadge.NOTIFICATION_COLOR else 0, 8, 16,
+            if (recording) QuickRecord.GREEN else if (notified) NotificationBadge.NOTIFICATION_COLOR else 0, 8, 16, role = RuggedDrawable.Role.KEY,
         ) else GradientDrawable().apply {
             cornerRadius = 16.dpToPx().toFloat()
             if (recording) {

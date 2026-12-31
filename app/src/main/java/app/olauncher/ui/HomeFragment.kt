@@ -564,13 +564,20 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         val ctx = requireContext()
         if (!Skin.isOn(ctx)) return
         listOf(binding.searchBar, binding.detoxButton, binding.bookmarksButton, binding.appsButton).forEach {
-            it.background = Skin.panel(ctx, cutDp = 8, radiusDp = 24)
+            it.background = Skin.panel(
+                ctx, cutDp = 8, radiusDp = 24,
+                role = if (it === binding.searchBar) app.olauncher.helper.RuggedDrawable.Role.WELL else app.olauncher.helper.RuggedDrawable.Role.KEY,
+            )
         }
         Skin.clockFace(ctx)?.let { binding.clock.typeface = it }
         if (Skin.cut(ctx)) {
-            binding.clock.setTextColor(Skin.palette(ctx).accent)
+            if (Skin.rugged(ctx)) {
+                binding.clock.setTextColor(Skin.palette(ctx).text)
+                // In relief on the polymer
+                binding.clock.setShadowLayer(1.dpToPx().toFloat(), 0f, 2.dpToPx().toFloat(), 0xC0000000.toInt())
+            } else binding.clock.setTextColor(Skin.palette(ctx).accent)
             Skin.bodyFace(ctx)?.let { binding.date.typeface = it }
-            binding.date.isAllCaps = true
+            binding.date.isAllCaps = Skin.military(ctx)
         }
     }
 

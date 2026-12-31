@@ -78,8 +78,10 @@ class IconCellView(context: Context, onTap: () -> Unit) : FrameLayout(context) {
         icon.colorFilter = skinFilter
         if (Skin.cut(context)) {
             Skin.bodyFace(context)?.let { label.typeface = it }
-            label.isAllCaps = true
-            label.letterSpacing = 0.04f
+            if (Skin.military(context)) {
+                label.isAllCaps = true
+                label.letterSpacing = 0.04f
+            }
         }
         isClickable = true
         isLongClickable = true
@@ -160,7 +162,7 @@ class IconCellView(context: Context, onTap: () -> Unit) : FrameLayout(context) {
         if (cardOn) {
             iconFrame.background = null
             cardFrame.background = if (skinned) Skin.panel(
-                context, if (notified) CARD_RED else null, if (notified) CARD_RED_STROKE else null, 8, 18,
+                context, if (notified) CARD_RED else null, if (notified) CARD_RED_STROKE else null, 8, 18, role = app.olauncher.helper.RuggedDrawable.Role.KEY,
             ) else android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 18.dpToPx().toFloat()
                 setColor(if (notified) CARD_RED else context.getColorFromAttr(R.attr.cardColor))
@@ -173,6 +175,9 @@ class IconCellView(context: Context, onTap: () -> Unit) : FrameLayout(context) {
         cardFrame.background = null
         badge.isVisible = false
         iconFrame.background = when {
+            notified && tileSize > 0 && Skin.rugged(context) -> Skin.panel(
+                context, CARD_RED, CARD_RED_STROKE, cutDp = 8, role = app.olauncher.helper.RuggedDrawable.Role.KEY,
+            )
             notified && tileSize > 0 -> app.olauncher.ui.NotificationBadge.background(tileSize)
             tileOn -> IconTiles.drawable(context, tileSize)
             else -> null

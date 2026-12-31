@@ -44,6 +44,7 @@ class Prefs(context: Context) {
     private val TACTICAL_THEME = "TACTICAL_THEME"
     private val SKIN = "SKIN"
     private val SKIN_WALLPAPER = "SKIN_WALLPAPER"
+    private val SKIN_COLOR = "SKIN_COLOR"
     private val PRO_MESSAGE_SHOWN = "PRO_MESSAGE_SHOWN"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
     private val SCREEN_TIME_LAST_UPDATED = "SCREEN_TIME_LAST_UPDATED"
@@ -498,12 +499,17 @@ class Prefs(context: Context) {
         set(value) = prefs.edit { putBoolean(BOLD_FONT, value).apply() }
 
     /**
-     * The look chosen (see Skin.Kind): "" none, "military", "tactical", "elegant". The first
+     * The look chosen (see Skin.Kind): "" none, "military", "tactical", "elegant", "rugged". The first
      * version had a single on / off "tactical theme", which was the military look.
      */
     var skin: String
         get() = prefs.getString(SKIN, null) ?: if (prefs.getBoolean(TACTICAL_THEME, false)) "military" else ""
         set(value) = prefs.edit { putString(SKIN, value).apply() }
+
+    /** The colour of the rugged look (see Skin.Material). */
+    var skinColor: String
+        get() = prefs.getString(SKIN_COLOR, "").orEmpty()
+        set(value) = prefs.edit { putString(SKIN_COLOR, value).apply() }
 
     /** The look whose wallpaper is set now ("" = the user's own wallpaper). */
     var skinWallpaper: String

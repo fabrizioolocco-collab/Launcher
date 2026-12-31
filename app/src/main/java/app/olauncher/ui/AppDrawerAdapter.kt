@@ -447,7 +447,7 @@ class AppDrawerAdapter(
 
         private fun cardBackground(notified: Boolean): android.graphics.drawable.Drawable =
             if (app.olauncher.helper.Skin.isOn(root.context)) app.olauncher.helper.Skin.panel(
-                root.context, if (notified) CARD_RED else null, if (notified) CARD_RED_STROKE else null, 8, 18,
+                root.context, if (notified) CARD_RED else null, if (notified) CARD_RED_STROKE else null, 8, 18, role = app.olauncher.helper.RuggedDrawable.Role.KEY,
             ) else roundCard(notified)
 
         private fun roundCard(notified: Boolean) = android.graphics.drawable.GradientDrawable().apply {

@@ -97,7 +97,7 @@ class CalendarWidgetView(
     private val themePrimary = activity.getColorFromAttr(R.attr.primaryColor)
     /** The texts' color: the theme's, or the one chosen for the transparent mode. */
     private val primary: Int
-        get() = if (!config.transparent) themePrimary else when (config.transparentText) {
+        get() = if (lcd) Skin.LCD_INK else if (!config.transparent) themePrimary else when (config.transparentText) {
             CalendarWidgetConfig.TEXT_WHITE -> Color.WHITE
             CalendarWidgetConfig.TEXT_DARK -> DARK_TEXT
             else -> themePrimary
@@ -105,7 +105,15 @@ class CalendarWidgetView(
     /** A look is on (see Skin): its panel and its clock face. */
     private val skinned = Skin.isOn(activity)
     /** Military and tactical looks: stencil clock in the accent colour, condensed type, military date, countdowns (T−08:54), H24. */
-    private val tactical = Skin.cut(activity)
+    private val tactical = Skin.military(activity)
+    /** Rugged look: the widget is an instrument's display, dark ink on a light glass. */
+    private val rugged = Skin.rugged(activity)
+    private val lcd get() = rugged && !config.transparent && (config.card || config.background > 0)
+    /** The pieces below are made for one or the other. */
+    private val builtLcd = lcd
+
+    /** A colour chosen in the settings, made readable on the display. */
+    private fun shown(color: Int) = if (lcd) Skin.onLcd(color) else color
     private val clockFace = Skin.clockFace(activity)
     private val bodyFace = Skin.bodyFace(activity)
 
@@ -172,7 +180,7 @@ class CalendarWidgetView(
     }
 
     /** What is playing, at the bottom while an app plays. */
-    private val player = MediaPlayerBar(activity) { view, t -> styleText(view, t) }
+    private val player = MediaPlayerBar(activity, lcd) { view, t -> styleText(view, t) }
 
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -583,7 +591,7 @@ class CalendarWidgetView(
                 typeface = Typeface.DEFAULT
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            val outline = config.text(CalendarText.TIME).color.takeIf { it != 0 } ?: primary
+            val outline = config.text(CalendarText.TIME).color.takeIf { it != 0 }?.let { shown(it) } ?: primary
             addView(BatteryIcon(activity, batteryLevel, outline),
                 LinearLayout.LayoutParams(12.dpToPx(), 22.dpToPx()).apply { topMargin = 4.dpToPx(); bottomMargin = 4.dpToPx() })
             addView(text(CalendarText.TIME, Typeface.BOLD).apply {
@@ -758,12 +766,17 @@ class CalendarWidgetView(
     // ---------------------------------------------------------------- drawing
 
     private fun applyConfig() {
+        // From display to transparent or back: home is built again with the other inks
+        if (lcd != builtLcd) {
+            activity.recreate()
+            return
+        }
         header.isVisible = config.showHeader
         divider.isVisible = config.showHeader
         divider.setBackgroundColor(ColorUtils.setAlphaComponent(primary, 0x50))
         styleText(dateText, CalendarText.HEADER)
         val iconSize = (config.text(CalendarText.HEADER).sizeSp * 1.35f).toInt().dpToPx()
-        val tint = config.text(CalendarText.HEADER).color.takeIf { it != 0 } ?: primary
+        val tint = config.text(CalendarText.HEADER).color.takeIf { it != 0 }?.let { shown(it) } ?: primary
         buttons.forEach {
             it.layoutParams = LinearLayout.LayoutParams(iconSize + 16.dpToPx(), iconSize + 12.dpToPx())
             it.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
@@ -796,6 +809,7 @@ class CalendarWidgetView(
         background = when {
             // Transparent: the texts straight on the wallpaper
             config.transparent -> null
+            lcd -> Skin.panel(activity, role = app.olauncher.helper.RuggedDrawable.Role.SCREEN)
             // A look: its panel (two cut corners, or a sheet of glass)
             skinned && (config.card || config.background > 0) -> Skin.panel(activity, cutDp = 12, radiusDp = 22).apply {
                 if (!config.card) alpha = config.background * 255 / 100
@@ -813,7 +827,8 @@ class CalendarWidgetView(
             }
             else -> null
         }
-        if (config.card && !config.transparent) setPadding(14.dpToPx(), 12.dpToPx(), 14.dpToPx(), 10.dpToPx()) else setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+        if (lcd) setPadding(18.dpToPx(), 16.dpToPx(), 18.dpToPx(), 14.dpToPx())
+        else if (config.card && !config.transparent) setPadding(14.dpToPx(), 12.dpToPx(), 14.dpToPx(), 10.dpToPx()) else setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
         if (isAttachedToWindow) {
             watchBattery(config.showBattery)
             showWeather()
@@ -995,7 +1010,7 @@ class CalendarWidgetView(
         weekGrid.zoom = config.weekZoom
         weekGrid.fixedFirst = config.weekFrom
         weekGrid.fixedLast = config.weekTo
-        weekGrid.textColor = config.text(CalendarText.TITLE).color.takeIf { it != 0 } ?: primary
+        weekGrid.textColor = config.text(CalendarText.TITLE).color.takeIf { it != 0 }?.let { shown(it) } ?: primary
         weekGrid.typeface = FontManager.typeface(activity, config.text(CalendarText.TITLE).font) ?: Typeface.DEFAULT
         weekGrid.maxTextSp = (config.text(CalendarText.TITLE).sizeSp * 0.6f).coerceIn(7f, 12f)
         (weekGrid.parent as? ViewGroup)?.removeView(weekGrid)
@@ -1185,7 +1200,7 @@ class CalendarWidgetView(
             config.todoFilter == CalendarWidgetConfig.TODO_HIDE_DONE
 
     private fun todoColor(category: Long) =
-        TodoStore.category(activity, category)?.color?.or(0xFF000000.toInt()) ?: ColorUtils.setAlphaComponent(primary, 0x80)
+        TodoStore.category(activity, category)?.color?.or(0xFF000000.toInt())?.let { shown(it) } ?: ColorUtils.setAlphaComponent(primary, 0x80)
 
     /** The bar of the category, the circle to tick, the time, the title and how late it is. */
     private fun todoFrame(color: Int, checked: Boolean, onCheck: () -> Unit): Pair<LinearLayout, LinearLayout> {
@@ -1247,7 +1262,7 @@ class CalendarWidgetView(
             line.addView(text(CalendarText.STATUS).apply {
                 text = it
                 maxLines = 1
-                if (lateDays >= 0) setTextColor(if (skinned) Skin.palette(activity).alert else TODO_LATE_COLOR)
+                if (lateDays >= 0) setTextColor(if (lcd) Skin.LCD_ALERT else if (skinned) Skin.palette(activity).alert else TODO_LATE_COLOR)
                 else if (config.text(CalendarText.STATUS).color == 0) alpha = 0.7f
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = 8.dpToPx() })
         }
@@ -1509,7 +1524,7 @@ class CalendarWidgetView(
         val style = if (chosen == null && t == CalendarText.CLOCK && clockFace != null) Typeface.NORMAL else s.style or extraStyle
         view.typeface = Typeface.create(base, style)
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, s.sizeSp.toFloat())
-        view.setTextColor(if (s.color != 0) s.color else if (tactical && t == CalendarText.CLOCK) Skin.palette(activity).accent else primary)
+        view.setTextColor(if (s.color != 0) shown(s.color) else if (tactical && t == CalendarText.CLOCK) Skin.palette(activity).accent else primary)
         if (tactical && (t == CalendarText.HEADER || t == CalendarText.WEEK)) view.isAllCaps = true
         view.includeFontPadding = false
         applyShadow(view)

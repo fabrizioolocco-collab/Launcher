@@ -432,9 +432,8 @@ class TodoEditActivity : AppCompatActivity() {
         textSize = 17f
         gravity = Gravity.CENTER
         setTypeface(typeface, Typeface.BOLD)
-        background = GradientDrawable().apply {
-            cornerRadius = 14.dpToPx().toFloat()
-            if (filled) setColor(primary) else setStroke(1.dpToPx(), getColorFromAttr(R.attr.cardStrokeColor))
+        getColorFromAttr(R.attr.cardStrokeColor).let { edge ->
+            background = UiKit.key(this@TodoEditActivity, 14, if (filled) primary else 0, if (filled) primary else edge)
         }
         if (filled) setTextColor(getColorFromAttr(R.attr.primaryInverseColor))
         isClickable = true
