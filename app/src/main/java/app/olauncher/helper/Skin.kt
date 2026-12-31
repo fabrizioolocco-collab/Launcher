@@ -100,6 +100,26 @@ object Skin {
     /** A red that can be read on [lcd]. */
     fun lcdAlert(context: Context) = if (Prefs(context).skinLcdNight) 0xFFFF6A55.toInt() else 0xFF8E1B10.toInt()
 
+    private val MILITARY = Palette(
+        text = 0xFFD9D2AE.toInt(), dim = 0xFF8E8A6C.toInt(), accent = 0xFFC8AE6E.toInt(),
+        panel = 0xFF1F2318.toInt(), panelStroke = 0xFF343A28.toInt(), ground = 0xFF121410.toInt(),
+        alert = 0xFFFF7A1A.toInt(), iconTint = 0xFFC8AE6E.toInt(),
+    )
+    private val TACTICAL = Palette(
+        text = 0xFFD5D8DA.toInt(), dim = 0xFF80868B.toInt(), accent = 0xFFB8BFC5.toInt(),
+        panel = 0xFF15171A.toInt(), panelStroke = 0xFF2B2F33.toInt(), ground = 0xFF0A0B0C.toInt(),
+        alert = 0xFFFF7A1A.toInt(), iconTint = 0,
+    )
+    private val ELEGANT = Palette(
+        text = 0xFFFFFFFF.toInt(), dim = 0xFFB4B8CC.toInt(), accent = 0xFFE7C9A1.toInt(),
+        panel = 0x1FFFFFFF, panelStroke = 0x38FFFFFF, ground = 0xFF15172B.toInt(),
+        alert = 0xFFFFB0A6.toInt(), iconTint = 0,
+    )
+
+    fun kind(context: Context): Kind = Prefs(context).skin.let { id -> Kind.values().firstOrNull { it.id == id } ?: Kind.NONE }
+
+    fun isOn(context: Context) = kind(context) != Kind.NONE
+
     /** Cut corners, stencil and condensed type. */
     fun cut(context: Context) = kind(context).let { it == Kind.MILITARY || it == Kind.TACTICAL || it == Kind.RUGGED }
 
