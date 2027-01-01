@@ -1666,7 +1666,7 @@ class CalendarWidgetView(
 
     /**
      * Rugged look, when the widget starts at the very top of the screen: the height taken there by the status bar and
-     * the camera's hole. The clock's display reaches the edge and keeps its content under them, so the hole is lost
+     * the camera's hole. The clock's display goes up to a thin edge of the plate and keeps its content under them, so the hole is lost
      * in the dark glass.
      */
     var topInset = 0
@@ -1678,8 +1678,9 @@ class CalendarWidgetView(
 
     private fun applyTopInset() {
         val inset = if (builtLcd) topInset else 0
-        setPadding(12.dpToPx(), if (inset > 0) 0 else 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
-        if (builtLcd) headGlass.setPadding(10.dpToPx(), 6.dpToPx() + inset, 10.dpToPx(), 6.dpToPx())
+        // A thin edge of the plate stays above the display, with its screws whole
+        setPadding(12.dpToPx(), if (inset > 0) TOP_EDGE_DP.dpToPx() else 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+        if (builtLcd) headGlass.setPadding(10.dpToPx(), 6.dpToPx() + (inset - (TOP_GAP_DP + TOP_EDGE_DP).dpToPx()).coerceAtLeast(0), 10.dpToPx(), 6.dpToPx())
     }
 
     /**
@@ -1913,6 +1914,9 @@ class CalendarWidgetView(
         private const val HOUR_MIN_DP = 36
         /** Rugged look: the room around each header key, inside its view. */
         private const val KEY_GAP_DP = 3
+        /** At the top of the screen: the room left above the plate (the screen's round corners) and the plate's edge above its display. */
+        const val TOP_GAP_DP = 3
+        private const val TOP_EDGE_DP = 5
         /** What is drawn on a lit (accent) key. */
         private const val KEY_INK = 0xFF15130A.toInt()
         /** Room of the battery cell and its line. */

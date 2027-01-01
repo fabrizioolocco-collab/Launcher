@@ -564,7 +564,7 @@ class EssentialHome(
         // A dark display goes up to the screen's edge and takes the camera's hole in: black on black
         val reach = if (inside && layerY == 0 && statusBar > 0 && Prefs(layer.context).skinLcdNight) statusBar else 0
         if (cal.topInset != reach) cal.post { cal.topInset = reach }
-        val top = if (reach > 0) 0f
+        val top = if (reach > 0) CalendarWidgetView.TOP_GAP_DP.dpToPx().toFloat()
         else if (slack != null && inside) faceTop + slack.first
         else if (slack != null) faceTop + face.view.height - slack.second + 2.dpToPx() else faceTop + face.view.height + 14.dpToPx()
         val height = (buttonTop - GAP_DP.dpToPx() - top).toInt().coerceAtLeast(MIN_CALENDAR_DP.dpToPx())
