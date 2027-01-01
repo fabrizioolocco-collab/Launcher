@@ -1027,6 +1027,14 @@
     <string name="ml_skin_elegant">Elegant</string>
     <string name="ml_skin_rugged">Rugged</string>
     <string name="ml_skin_color">Colour</string>
+    <string name="ml_touch_title">Touch and vibration</string>
+    <string name="ml_touch_level">What counts as a touch</string>
+    <string name="ml_touch_soft">Soft: everything counts</string>
+    <string name="ml_touch_normal">Normal</string>
+    <string name="ml_touch_strict">Strict: the finger must stay still</string>
+    <string name="ml_touch_vibration">Vibration</string>
+    <string name="ml_touch_haptics">Tick at taps and keys</string>
+    <string name="ml_undo_removed">Removed: %1$s</string>
     <string name="ml_skin_relief">Relief</string>
     <string name="ml_skin_relief_full">Full, with screws and display</string>
     <string name="ml_skin_relief_light">Light, keys and wells only</string>

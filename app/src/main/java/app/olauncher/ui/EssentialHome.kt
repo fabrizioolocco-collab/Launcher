@@ -1,5 +1,6 @@
 package app.olauncher.ui
 
+import app.olauncher.helper.Motion
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
@@ -330,8 +331,9 @@ class EssentialHome(
         renderPage()
         page.scrollTo(0, 0)
         page.alpha = 0f
+        page.translationY = 28.dpToPx().toFloat()
         page.visibility = View.VISIBLE
-        page.animate().alpha(1f).setDuration(180).start()
+        page.animate().alpha(1f).translationY(0f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
         restartTime()
         place()
     }

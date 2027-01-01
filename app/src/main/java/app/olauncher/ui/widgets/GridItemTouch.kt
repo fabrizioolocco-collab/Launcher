@@ -4,7 +4,9 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import app.olauncher.helper.Haptics
 import app.olauncher.helper.HomeLock
+import app.olauncher.helper.Skin
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -66,21 +68,37 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
     }
 
     /** The key under an icon goes down with the finger (not when it only starts a swipe). */
-    private val press = Runnable { view.isPressed = true }
-    private val release = Runnable { view.isPressed = false }
+    private val press = Runnable {
+        view.isPressed = true
+        shrink(true)
+    }
+    private val release = Runnable {
+        view.isPressed = false
+        shrink(false)
+    }
+    /** Rugged icons are keys that go down; the others give way a little under the finger. */
+    private val rugged = Skin.rugged(view.context)
+
+    private fun shrink(on: Boolean) {
+        if (rugged) return
+        val to = if (on) 0.94f else 1f
+        if (view.scaleX != to) view.animate().scaleX(to).scaleY(to).setDuration(if (on) 50L else 120L).start()
+    }
 
     private fun showPress(ev: MotionEvent) {
         if (onTap == null) return
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 view.removeCallbacks(release)
-                view.postDelayed(press, ViewConfiguration.getTapTimeout().toLong())
+                // At once, or nearly: only a swipe that starts here gets away without it
+                view.postDelayed(press, PRESS_MS)
             }
             MotionEvent.ACTION_MOVE -> if (moved) lift()
             MotionEvent.ACTION_UP -> if (moved) lift() else {
                 // A quick tap: down and up again
                 view.removeCallbacks(press)
                 view.isPressed = true
+                shrink(true)
                 view.postDelayed(release, ViewConfiguration.getPressedStateDuration().toLong())
             }
             MotionEvent.ACTION_CANCEL -> lift()
@@ -90,6 +108,7 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
     private fun lift() {
         view.removeCallbacks(press)
         view.isPressed = false
+        shrink(false)
     }
 
     private fun track(ev: MotionEvent) {
@@ -124,7 +143,10 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
     fun touch(event: MotionEvent): Boolean {
         if (!longPressed) {
             track(event)
-            if (event.actionMasked == MotionEvent.ACTION_UP && !moved) onTap?.invoke()
+            if (event.actionMasked == MotionEvent.ACTION_UP && !moved && onTap != null) {
+                Haptics.tap(view)
+                onTap.invoke()
+            }
             return true
         }
         val dx = event.rawX - downRawX
@@ -134,6 +156,7 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
                 MotionEvent.ACTION_MOVE -> if (!dragging && hypot(dx, dy) > touchSlop) {
                     // Tried to move it: say why it stays put
                     dragging = true
+                    Haptics.reject(view)
                     HomeLock.showLockedToast(view.context)
                 }
 
@@ -161,6 +184,10 @@ class GridItemTouch(private val view: View, private val onTap: (() -> Unit)? = n
             }
         }
         return true
+    }
+
+    private companion object {
+        const val PRESS_MS = 40L
     }
 
     fun cancel() {

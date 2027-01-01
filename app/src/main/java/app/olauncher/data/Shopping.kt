@@ -144,6 +144,9 @@ object ShoppingStore {
 
     fun remove(context: Context, id: Long) = saveItems(context, items(context).filterNot { it.id == id })
 
+    /** Back after a removal by mistake (at the end of its list). */
+    fun restore(context: Context, item: ShoppingItem) = saveItems(context, items(context).filterNot { it.id == item.id } + item)
+
     fun clearDone(context: Context, listId: Long) = saveItems(context, items(context).filterNot { it.listId == listId && it.done })
 
     /** The things to buy of [listId] in this new order (the others keep their place). */

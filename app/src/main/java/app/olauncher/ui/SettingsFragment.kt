@@ -459,6 +459,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.textSizeValue -> showTextSizeDialog()
             R.id.boldFont -> toggleBoldFont()
             R.id.tacticalTheme -> chooseSkin()
+            R.id.touchGuard -> chooseTouch()
 
             R.id.swipeLeftApp -> showSwipeAppMenu(view, left = true)
             R.id.swipeRightApp -> showSwipeAppMenu(view, left = false)
@@ -556,6 +557,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
         binding.tacticalTheme.setOnClickListener(this)
+        binding.touchGuard.setOnClickListener(this)
 
 
         binding.dailyWallpaper.setOnLongClickListener(this)
@@ -1144,6 +1146,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun populateBoldFont() {
         binding.boldFont.text = getString(if (prefs.boldFont) R.string.on else R.string.off)
+        binding.touchGuard.text = getString(TOUCH_LEVELS[prefs.touchGuard.coerceIn(0, 2)])
         binding.tacticalTheme.text = requireContext().let { ctx ->
             val kind = app.olauncher.helper.Skin.kind(ctx)
             getString(kind.label) + if (kind == app.olauncher.helper.Skin.Kind.RUGGED) " · " + getString(app.olauncher.helper.Skin.material(ctx).label) else ""
@@ -1151,6 +1154,24 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     /** The look of the whole launcher: colours, shapes, type and wallpaper. It is rebuilt with the one chosen. */
+    /** What counts as a touch (see TouchGuard) and the launcher's own vibrations. */
+    private fun chooseTouch() {
+        val level = prefs.touchGuard.coerceIn(0, 2)
+        val levels = TOUCH_LEVELS.mapIndexed { i, label ->
+            MenuEntry(getString(label), value = if (i == level) "✓" else null, section = if (i == 0) getString(R.string.ml_touch_level) else null) {
+                prefs.touchGuard = i
+                populateBoldFont()
+            }
+        }
+        requireContext().showMenuDialog(getString(R.string.ml_touch_title), levels + MenuEntry(
+            getString(R.string.ml_touch_haptics), checked = prefs.haptics, section = getString(R.string.ml_touch_vibration),
+            onToggle = {
+                prefs.haptics = it
+                true
+            },
+        ))
+    }
+
     private fun chooseSkin() {
         val ctx = requireContext()
         val current = app.olauncher.helper.Skin.kind(ctx)
@@ -1351,6 +1372,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     companion object {
         private const val LOAD_FONT_ID = 10_000
+        private val TOUCH_LEVELS = listOf(R.string.ml_touch_soft, R.string.ml_touch_normal, R.string.ml_touch_strict)
         private val TEXT_SIZES = listOf(12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40)
         private val ICON_SIZES = listOf(24, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128)
     }

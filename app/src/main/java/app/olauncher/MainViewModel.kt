@@ -1,5 +1,6 @@
 package app.olauncher
 
+import app.olauncher.helper.TouchGuard
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -381,6 +382,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun launchApp(packageName: String, activityClassName: String?, userHandle: UserHandle) {
+        // A second tap by mistake must not land on home while the app opens
+        TouchGuard.quiet(appContext)
         val launcher = appContext.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val activityInfo = launcher.getActivityList(packageName, userHandle)
 

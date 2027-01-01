@@ -1024,6 +1024,14 @@
     <string name="ml_skin_elegant">Elegante</string>
     <string name="ml_skin_rugged">Rugged</string>
     <string name="ml_skin_color">Colore</string>
+    <string name="ml_touch_title">Tocco e vibrazione</string>
+    <string name="ml_touch_level">Cosa conta come tocco</string>
+    <string name="ml_touch_soft">Morbido: conta tutto</string>
+    <string name="ml_touch_normal">Normale</string>
+    <string name="ml_touch_strict">Severo: il dito deve stare fermo</string>
+    <string name="ml_touch_vibration">Vibrazione</string>
+    <string name="ml_touch_haptics">Tic su tocchi e tasti</string>
+    <string name="ml_undo_removed">Tolto: %1$s</string>
     <string name="ml_skin_relief">Rilievo</string>
     <string name="ml_skin_relief_full">Pieno, con viti e display</string>
     <string name="ml_skin_relief_light">Leggero, solo tasti e incavi</string>

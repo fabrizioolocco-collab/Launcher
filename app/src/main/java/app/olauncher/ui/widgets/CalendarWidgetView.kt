@@ -42,6 +42,8 @@ import app.olauncher.data.WeatherIcons
 import app.olauncher.data.WeatherRepository
 import app.olauncher.helper.CalendarEvents
 import app.olauncher.helper.FontManager
+import app.olauncher.helper.Haptics
+import app.olauncher.helper.Motion
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.MenuEntry
@@ -128,7 +130,8 @@ class CalendarWidgetView(
     private fun shown(color: Int) = if (lcd) Skin.onLcd(activity, color) else color
 
     private fun glass(cutDp: Int = 4) = Skin.panel(activity, cutDp = cutDp, role = RuggedDrawable.Role.GLASS)
-    private fun key(fill: Int = poly.panel, cutDp: Int = 5) = RuggedDrawable(RuggedDrawable.Role.KEY, fill, 0, cutDp.dpToPx().toFloat())
+    private fun key(fill: Int = poly.panel, cutDp: Int = 5, padX: Int = 0, padY: Int = 0) =
+        RuggedDrawable(RuggedDrawable.Role.KEY, fill, 0, cutDp.dpToPx().toFloat(), padX = padX.dpToPx().toFloat(), padY = padY.dpToPx().toFloat())
 
     /** The header's display in the rugged look: the clock, with the date over the week next to it. */
     private val headGlass = LinearLayout(activity).apply {
@@ -420,7 +423,7 @@ class CalendarWidgetView(
                 swiping = false
                 val commit = event.actionMasked == MotionEvent.ACTION_UP && abs(dx) > minOf(width / 5f, 80f * resources.displayMetrics.density)
                 if (commit) slideTo(if (dx < 0) 1 else -1)
-                else content.animate().translationX(0f).alpha(1f).setDuration(150).start()
+                else content.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
             }
         }
         return true
@@ -429,10 +432,10 @@ class CalendarWidgetView(
     /** Slides the days out on the side of the swipe and the new ones in from the other side. */
     private fun slideTo(direction: Int) {
         val w = width.toFloat()
-        content.animate().translationX(-direction * w).alpha(0f).setDuration(120).withEndAction {
+        content.animate().translationX(-direction * w).alpha(0f).setInterpolator(Motion.ease).setDuration(120).withEndAction {
             moveDays(direction)
             content.translationX = direction * w * 0.4f
-            content.animate().translationX(0f).alpha(1f).setDuration(180).start()
+            content.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
         }.start()
     }
 
@@ -985,7 +988,7 @@ class CalendarWidgetView(
             // Keys of the plate: placed by arrangeInstrument, once it is known which ones show
             // The two that add something stand out in the accent
             it.setColorFilter(if (it === eventButton || it === todoButton) poly.accent else poly.text, PorterDuff.Mode.SRC_IN)
-            if (it.background !is RuggedDrawable) it.background = key()
+            if (it.background !is RuggedDrawable) it.background = key(padX = KEY_GAP_DP, padY = KEY_GAP_DP)
         } else {
             buttons.forEach {
                 it.layoutParams = LinearLayout.LayoutParams(iconSize + 16.dpToPx(), iconSize + 12.dpToPx())
@@ -1490,6 +1493,14 @@ class CalendarWidgetView(
             }
         }, LinearLayout.LayoutParams(size, size).apply { marginEnd = 10.dpToPx() })
         row.addView(line, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // The tick takes the touches of the whole left end of the row, up to a finger's width: easier to hit, and
+        // a touch meant for it doesn't open the todo instead
+        line.getChildAt(0)?.let { tick ->
+            row.post {
+                if (row.height > 0) row.touchDelegate = android.view.TouchDelegate(
+                    android.graphics.Rect(0, 0, line.left + tick.right + 12.dpToPx(), row.height), tick)
+            }
+        }
         return row to line
     }
 
@@ -1556,6 +1567,7 @@ class CalendarWidgetView(
     }
 
     private fun complete(todo: Todo) {
+        Haptics.confirm(this)
         val record = TodoStore.complete(activity, todo.id) ?: return
         if (hidesDone()) {
             undoable += record.at
@@ -1668,12 +1680,17 @@ class CalendarWidgetView(
         updateInfo()
         if (stacked) {
             header.addView(headGlass, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            buttons.forEach { keyRow.addView(it, LinearLayout.LayoutParams(0, 42.dpToPx(), 1f).apply { marginStart = 3.dpToPx(); marginEnd = 3.dpToPx() }) }
-            header.addView(keyRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 7.dpToPx() })
+            // No dead room between the keys: each view takes the touches up to the next one
+            buttons.forEach { keyRow.addView(it, LinearLayout.LayoutParams(0, (42 + 2 * KEY_GAP_DP).dpToPx(), 1f)) }
+            header.addView(keyRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (7 - KEY_GAP_DP).dpToPx(); bottomMargin = -KEY_GAP_DP.dpToPx()
+            })
         } else {
-            header.addView(headGlass, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            header.addView(headGlass, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (6 - KEY_GAP_DP).dpToPx() })
             buttons.forEach {
-                header.addView(it, LinearLayout.LayoutParams(iconSize + 18.dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply { marginStart = 6.dpToPx() })
+                header.addView(it, LinearLayout.LayoutParams(iconSize + (18 + 2 * KEY_GAP_DP).dpToPx(), ViewGroup.LayoutParams.MATCH_PARENT).apply {
+                    topMargin = -KEY_GAP_DP.dpToPx(); bottomMargin = -KEY_GAP_DP.dpToPx()
+                })
             }
         }
     }
@@ -1871,6 +1888,8 @@ class CalendarWidgetView(
         private const val MAX_WEATHER_HOURS = 10
         /** Narrowest an hour of the weather row gets (time, icon, degrees). */
         private const val HOUR_MIN_DP = 36
+        /** Rugged look: the room around each header key, inside its view. */
+        private const val KEY_GAP_DP = 3
         /** What is drawn on a lit (accent) key. */
         private const val KEY_INK = 0xFF15130A.toInt()
         /** Room of the battery cell and its line. */

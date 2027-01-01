@@ -55,6 +55,15 @@ widget is an instrument: displays for clock, weather hours, agenda and player ti
 filled in. New buttons: `UiKit.key`; fields: `UiKit.well`; boxes: `UiKit.cardBackground` / `border`. `Skin.cut` =
 cut corners and stencil type (rugged too), `Skin.military` = capitals, military dates, countdowns (not rugged).
 
+## Touch
+
+`helper/TouchGuard.kt` sits in front of every window (activities through `LauncherApp`, dialogs through `baseDialog`) and
+decides what counts as a touch, by `Prefs.touchGuard` (soft / normal / strict, Settings > "Tocco e vibrazione"): touches
+that begin on the screen's edge wait until they move, a finger that slides or stays down too long un-presses what is
+under it, touches right after a launch or a resume are dropped. It also gives the tick for taps: other vibrations go
+through `Haptics` (same file; off with `Prefs.haptics`), never `performHapticFeedback` directly. `Motion.spring` is the
+one way of settling for what follows the finger. `ui/UndoBar` after a removal that asks nothing.
+
 ## Garmin watch app
 
 `garmin/` is a Connect IQ app (Monkey C) for the Instinct 3 Solar 45mm: today's events and todos,

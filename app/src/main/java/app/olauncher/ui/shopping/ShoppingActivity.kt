@@ -1,5 +1,6 @@
 package app.olauncher.ui.shopping
 
+import app.olauncher.ui.UndoBar
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -303,12 +304,21 @@ class ShoppingActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- items
 
+    /** Removing asks nothing (a swipe is enough), so for a few seconds it can be taken back. */
+    private fun removeWithUndo(item: ShoppingItem) {
+        ShoppingStore.remove(this, item.id)
+        refresh()
+        UndoBar.show(this, getString(R.string.ml_undo_removed, item.text)) {
+            ShoppingStore.restore(this, item)
+            refresh()
+        }
+    }
+
     private fun showItemMenu(item: ShoppingItem) {
         showMenuDialog(item.text, listOf(
             MenuEntry(getString(R.string.ml_shop_edit), icon = R.drawable.ic_m_edit) { askEdit(item) },
             MenuEntry(getString(R.string.ml_explorer_delete), icon = R.drawable.ic_m_delete, destructive = true) {
-                ShoppingStore.remove(this, item.id)
-                refresh()
+                removeWithUndo(item)
             },
         ))
     }
@@ -355,8 +365,7 @@ class ShoppingActivity : AppCompatActivity() {
                 is Row.Done -> row.item
                 else -> null
             }
-            if (item != null) ShoppingStore.remove(this@ShoppingActivity, item.id)
-            refresh()
+            if (item != null) removeWithUndo(item) else refresh()
         }
 
         override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {

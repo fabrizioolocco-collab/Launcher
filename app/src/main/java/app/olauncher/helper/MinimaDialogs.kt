@@ -59,6 +59,7 @@ class MenuEntry(
 
 internal fun Context.baseDialog(title: String): Pair<OlDialog, DialogBaseBinding> {
     val dialog = OlDialog(this)
+    dialog.window?.let { TouchGuard.attach(it, this) }
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
     binding.tvTitle.text = title
     styleTitle(binding.tvTitle)
@@ -1076,7 +1077,7 @@ class PillSwitch(context: Context) : View(context) {
 
     fun toggle() {
         checked = !checked
-        if (rugged) performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+        Haptics.toggle(this)
         onChange?.invoke(checked)
     }
 

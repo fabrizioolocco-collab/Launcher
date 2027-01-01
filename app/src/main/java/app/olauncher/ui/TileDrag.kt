@@ -6,6 +6,8 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import app.olauncher.helper.Haptics
+import app.olauncher.helper.Motion
 import app.olauncher.helper.dpToPx
 import kotlin.math.abs
 
@@ -91,9 +93,9 @@ class TileDrag(
                     swiping = false
                     if (-v.translationX > v.width * 0.35f) {
                         v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                        v.animate().translationX(-v.width.toFloat() * 1.2f).alpha(0f).setDuration(150)
+                        v.animate().translationX(-v.width.toFloat() * 1.2f).alpha(0f).setInterpolator(Motion.ease).setDuration(150)
                             .withEndAction { onSwipeLeft?.invoke() }.start()
-                    } else v.animate().translationX(0f).alpha(1f).setDuration(150).start()
+                    } else v.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
                     return true
                 }
                 val target = over
@@ -102,7 +104,10 @@ class TileDrag(
                 when {
                     dragging -> target?.let(onDrop)
                     armed -> onMenu()
-                    !moved -> onClick()
+                    !moved -> {
+                        Haptics.tap(v)
+                        onClick()
+                    }
                 }
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -142,11 +147,11 @@ class TileDrag(
         view.translationZ = z
         (view.parent as? View)?.translationZ = z
         view.animate().cancel()
-        if (up) view.animate().scaleX(1.07f).scaleY(1.07f).setDuration(100).start()
+        if (up) view.animate().scaleX(1.07f).scaleY(1.07f).setInterpolator(Motion.ease).setDuration(100).start()
         else {
             view.scaleX = 1f
             view.scaleY = 1f
-            view.animate().translationX(0f).translationY(0f).setDuration(120).start()
+            view.animate().translationX(0f).translationY(0f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
         }
     }
 }

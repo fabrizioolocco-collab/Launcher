@@ -46,6 +46,8 @@ class Prefs(context: Context) {
     private val SKIN_WALLPAPER = "SKIN_WALLPAPER"
     private val SKIN_COLOR = "SKIN_COLOR"
     private val SKIN_LIGHT = "SKIN_LIGHT"
+    private val TOUCH_GUARD = "TOUCH_GUARD"
+    private val HAPTICS = "HAPTICS"
     private val SKIN_LCD_NIGHT = "SKIN_LCD_NIGHT"
     private val PRO_MESSAGE_SHOWN = "PRO_MESSAGE_SHOWN"
     private val HIDE_SET_DEFAULT_LAUNCHER = "HIDE_SET_DEFAULT_LAUNCHER"
@@ -512,6 +514,16 @@ class Prefs(context: Context) {
     var skinColor: String
         get() = prefs.getString(SKIN_COLOR, "").orEmpty()
         set(value) = prefs.edit { putString(SKIN_COLOR, value).apply() }
+
+    /** How strict the launcher is about what counts as a touch (see TouchGuard): 0 soft, 1 normal, 2 strict. */
+    var touchGuard: Int
+        get() = prefs.getInt(TOUCH_GUARD, 1)
+        set(value) = prefs.edit { putInt(TOUCH_GUARD, value).apply() }
+
+    /** The launcher's own vibrations at taps and keys. */
+    var haptics: Boolean
+        get() = prefs.getBoolean(HAPTICS, true)
+        set(value) = prefs.edit { putBoolean(HAPTICS, value).apply() }
 
     /** The rugged look with a light relief: keys and wells, no screws and no display. */
     var skinLight: Boolean

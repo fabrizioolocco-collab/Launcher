@@ -17,7 +17,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Build
-import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import java.util.Random
@@ -38,6 +37,9 @@ class RuggedDrawable(
     private val edge: Int,
     private val cut: Float,
     private val screws: Boolean = false,
+    /** Room left empty around the piece, inside the view: the view takes touches there too (keys close to each other). */
+    private val padX: Float = 0f,
+    private val padY: Float = 0f,
 ) : Drawable() {
 
     enum class Role { KEY, WELL, PLATE, SCREEN, GLASS }
@@ -59,7 +61,7 @@ class RuggedDrawable(
         super.onBoundsChange(bounds)
         depth = if (role != Role.KEY) 0f else if (bounds.height() < 40 * dp) 2 * dp else 3 * dp
         area.set(bounds)
-        area.inset(dp / 2, dp / 2)
+        area.inset(dp / 2 + padX, dp / 2 + padY)
         area.bottom -= depth
         outlinePath(face, area, cut)
         val top = area.top
@@ -201,7 +203,7 @@ class RuggedDrawable(
         pressed = now
         val view = callback as? View
         // The phone's own "touch vibration" setting decides whether it is felt
-        if (now && view != null && view.isAttachedToWindow) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (now && view != null) Haptics.key(view)
         settle()
         invalidateSelf()
         return true
