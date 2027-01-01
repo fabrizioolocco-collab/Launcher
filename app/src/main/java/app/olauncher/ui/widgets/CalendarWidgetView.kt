@@ -414,27 +414,33 @@ class CalendarWidgetView(
         val dx = event.rawX - swipeDownX
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                content.translationX = dx
-                content.alpha = 1f - (abs(dx) / width.coerceAtLeast(1)).coerceAtMost(1f) * 0.6f
+                slide.translationX = dx
+                slide.alpha = 1f - (abs(dx) / width.coerceAtLeast(1)).coerceAtMost(1f) * 0.6f
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 swiping = false
                 val commit = event.actionMasked == MotionEvent.ACTION_UP && abs(dx) > minOf(width / 5f, 80f * resources.displayMetrics.density)
                 if (commit) slideTo(if (dx < 0) 1 else -1)
-                else content.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
+                else slide.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
             }
         }
         return true
     }
 
+    /**
+     * What follows the finger when the days are swiped: everything, or with the rugged look only the agenda's lines
+     * inside their display (an instrument's pieces stay where they are screwed).
+     */
+    private val slide: View get() = if (builtLcd) list else content
+
     /** Slides the days out on the side of the swipe and the new ones in from the other side. */
     private fun slideTo(direction: Int) {
         val w = width.toFloat()
-        content.animate().translationX(-direction * w).alpha(0f).setInterpolator(Motion.ease).setDuration(120).withEndAction {
+        slide.animate().translationX(-direction * w).alpha(0f).setInterpolator(Motion.ease).setDuration(120).withEndAction {
             moveDays(direction)
-            content.translationX = direction * w * 0.4f
-            content.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
+            slide.translationX = direction * w * 0.4f
+            slide.animate().translationX(0f).alpha(1f).setInterpolator(Motion.spring).setDuration(Motion.SPRING_MS).start()
         }.start()
     }
 
