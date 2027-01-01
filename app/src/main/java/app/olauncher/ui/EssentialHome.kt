@@ -535,13 +535,12 @@ class EssentialHome(
         if (layer.height == 0) return
         // Only the clock above the calendar: it goes up, and the calendar right under its digits
         val slack = if (face.compact && calendarOpen && !full) face.clockSlack() else null
-        val faceTop = if (slack != null) {
-            // Clear of the status bar and the camera when home draws behind them
-            val statusBar = androidx.core.view.ViewCompat.getRootWindowInsets(layer)
-                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())?.top ?: 0
-            val layerY = IntArray(2).also { layer.getLocationInWindow(it) }[1]
-            (statusBar - layerY).coerceAtLeast(0) + 6.dpToPx() - slack.first.toFloat()
-        } else layer.height * 0.04f
+        // The status bar and the camera, when home draws behind them
+        val statusBar = androidx.core.view.ViewCompat.getRootWindowInsets(layer)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())?.top ?: 0
+        val layerY = IntArray(2).also { layer.getLocationInWindow(it) }[1]
+        val faceTop = if (slack != null) (statusBar - layerY).coerceAtLeast(0) + 6.dpToPx() - slack.first.toFloat()
+        else layer.height * 0.04f
         face.view.translationY = faceTop
         // Rugged look: the clock is in the calendar's own display, so the face steps aside and the calendar takes its place
         val inside = slack != null && calendar?.instrument == true
@@ -562,7 +561,11 @@ class EssentialHome(
         allButton.translationY = buttonTop
         val cal = calendar ?: return
         if (!calendarOpen) return
-        val top = if (slack != null && inside) faceTop + slack.first
+        // A dark display goes up to the screen's edge and takes the camera's hole in: black on black
+        val reach = if (inside && layerY == 0 && statusBar > 0 && Prefs(layer.context).skinLcdNight) statusBar else 0
+        if (cal.topInset != reach) cal.post { cal.topInset = reach }
+        val top = if (reach > 0) 0f
+        else if (slack != null && inside) faceTop + slack.first
         else if (slack != null) faceTop + face.view.height - slack.second + 2.dpToPx() else faceTop + face.view.height + 14.dpToPx()
         val height = (buttonTop - GAP_DP.dpToPx() - top).toInt().coerceAtLeast(MIN_CALENDAR_DP.dpToPx())
         cal.translationY = top

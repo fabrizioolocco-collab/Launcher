@@ -300,13 +300,12 @@ class CalendarWidgetView(
         })
         if (builtLcd) {
             headGlass.background = glass()
-            headGlass.setPadding(10.dpToPx(), 6.dpToPx(), 10.dpToPx(), 6.dpToPx())
             headGlass.minimumHeight = 44.dpToPx()
             scroll.background = glass(6)
             scroll.setPadding(10.dpToPx(), 8.dpToPx(), 10.dpToPx(), 8.dpToPx())
         }
         addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        setPadding(12.dpToPx(), 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+        applyTopInset()
         isClickable = true
         isLongClickable = true
         applyConfig()
@@ -1658,6 +1657,24 @@ class CalendarWidgetView(
             arrangeHeader()
             applyConfig()
         }
+
+    /**
+     * Rugged look, when the widget starts at the very top of the screen: the height taken there by the status bar and
+     * the camera's hole. The clock's display reaches the edge and keeps its content under them, so the hole is lost
+     * in the dark glass.
+     */
+    var topInset = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            applyTopInset()
+        }
+
+    private fun applyTopInset() {
+        val inset = if (builtLcd) topInset else 0
+        setPadding(12.dpToPx(), if (inset > 0) 0 else 8.dpToPx(), 12.dpToPx(), 8.dpToPx())
+        if (builtLcd) headGlass.setPadding(10.dpToPx(), 6.dpToPx() + inset, 10.dpToPx(), 6.dpToPx())
+    }
 
     /**
      * Rugged look: clock, date and week in a display, the buttons as keys next to it, or on a row of their own
